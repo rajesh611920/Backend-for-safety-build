@@ -1,0 +1,748 @@
+================================================================================
+FLUTTER BACKEND CONNECTION - TROUBLESHOOTING & DEBUGGING
+================================================================================
+
+Updated: April 1, 2026
+Backend: Node.js + Express + MySQL (Port 3001)
+Flutter: Dart Mobile App
+
+================================================================================
+QUICK TROUBLESHOOTING CHECKLIST
+================================================================================
+
+Before Debugging: Check These First
+
+☐ Backend Server Running?
+  - Windows: Check terminal running `npm run dev`
+  - Command: curl http://localhost:3001/auth/login
+  - Should return 405 (Method Not Allowed) for GET - means server is running
+
+☐ Backend Port 3001?
+  - Check .env file: PORT=3001
+  - Run: netstat -ano | findstr :3001 (Windows)
+  - Should see Node.js process listening
+
+☐ MySQL Running?
+  - MySQL Connection Error? Check MySQL service
+  - Windows: Services → MySQL80 → Start/Restart
+  - Verify credentials in .env match MySQL user
+
+☐ Correct Backend URL in Flutter?
+  - Android Emulator: http://10.0.2.2:3001
+  - Android Device: http://YOUR_IP:3001
+  - iOS Simulator: http://localhost:3001
+  - iOS Device: http://YOUR_IP:3001
+
+☐ Using Correct Credentials?
+  - Default: admin / admin123
+  - Check these exist in database
+
+================================================================================
+COMMON ERRORS & FIXES
+================================================================================
+
+ERROR 1: Socket Exception (Connection Refused)
+
+Symptom:
+  - Can't connect to API
+  - Error: "Connection refused"
+  - HttpClientException: Connection failed
+
+Causes:
+  1. Backend not running
+  2. Wrong IP address
+  3. Firewall blocking port
+
+Solution:
+  Step 1: Verify backend is running
+  $ npm run dev
+  
+  Step 2: Find your IP address
+  Windows: ipconfig | findstr IPv4
+  Example output: IPv4 Address. . . . . . . . . . : 192.168.1.100
+  
+  Step 3: Update Flutter api_service.dart
+  baseUrl = 'http://192.168.1.100:3001'
+  
+  Step 4: Check firewall allows port 3001
+  Windows Firewall → Allow app → Allow Node.js
+
+  Step 5: If using Android Emulator
+  Change to: baseUrl = 'http://10.0.2.2:3001'
+
+================================================================================
+
+ERROR 2: Status Code 401 (Unauthorized)
+
+Symptom:
+  - Login works
+  - Other endpoints fail with 401
+  - Token appears invalid
+
+Causes:
+  1. Token not being sent
+  2. Token format wrong
+  3. Token expired
+
+Solution:
+  Step 1: Verify token is saved after login
+  Add in LoginScreen after successful login:
+  
+  ```dart
+  final token = await ApiService.getToken();
+  print('Token saved: $token');
+  ```
+
+  Step 2: Check token format in headers
+  Should be: Authorization: Bearer <token>
+  NOT: Authorization: <token>
+  
+  Step 3: Verify token is sent to other endpoints
+  Add logging in api_service.dart:
+  
+  ```dart
+  static Future<Map<String, String>> getHeaders() async {
+    Map<String, String> headers = {
+      'Content-Type': 'application/json',
+    };
+    
+    final token = await getToken();
+    print('Token: $token');  // <-- Add this
+    
+    if (token != null) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    
+    return headers;
+  }
+  ```
+
+  Step 4: Check token on backend
+  Run test in terminal:
+  
+  ```bash
+  curl -H "Authorization: Bearer YOUR_TOKEN_HERE" http://localhost:3001/workers
+  ```
+  
+  If works in curl but not Flutter = issue with token storage/retrieval
+
+================================================================================
+
+ERROR 3: CORS Error (No Access-Control-Allow-Origin header)
+
+Symptom:
+  - Connection works
+  - Gets data on one call
+  - Then CORS error
+  - Header errors
+
+Causes:
+  1. CORS not enabled on backend
+  2. Browser/app blocking request
+  3. Origin mismatch
+
+Solution:
+  Step 1: Verify CORS enabled in server.js
+  Should have:
+  ```javascript
+  const cors = require('cors');
+  app.use(cors());
+  ```
+
+  Step 2: Restart backend
+  Ctrl+C to stop
+  npm run dev to restart
+
+  Step 3: Flutter apps don't enforce CORS like browsers
+  CORS error in Flutter = network issue, not CORS
+  Usually means backend not responding
+
+  Step 4: Test CORS with curl
+  curl -H "Origin: http://localhost:3000" \
+       -H "Access-Control-Request-Method: POST" \
+       http://localhost:3001/workers
+
+  Should see Access-Control-Allow-Origin header in response
+
+================================================================================
+
+ERROR 4: JSON Decode Error (Unexpected character)
+
+Symptom:
+  - Error: "Unexpected character"
+  - Black screening/crash
+  - StatusCode 200 but can't parse response
+
+Causes:
+  1. Response not valid JSON
+  2. HTML error page instead of JSON
+  3. Backend crashed returning HTML error
+
+Solution:
+  Step 1: Add response logging in api_service.dart
+  
+  ```dart
+  if (response.statusCode == 200) {
+    print('Response body: ${response.body}');  // <-- Add this
+    final data = jsonDecode(response.body);
+  }
+  ```
+
+  Step 2: Check what backend is actually returning
+  curl http://localhost:3001/workers
+  
+  Should return JSON array, not HTML error
+
+  Step 3: Check backend logs
+  Look at terminal where `npm run dev` is running
+  Should show request received and no errors
+
+  Step 4: Try simpler endpoint
+  curl http://localhost:3001/dashboards/compliance
+  with token:
+  curl -H "Authorization: Bearer YOUR_TOKEN" \
+       http://localhost:3001/dashboards/compliance
+
+================================================================================
+
+ERROR 5: Timeout Exception (Request timeout)
+
+Symptom:
+  - Takes forever to load
+  - Error: "onTimeout error"
+  - "Failed to complete: _SocketException"
+
+Causes:
+  1. Backend slow/hung
+  2. Large response
+  3. Network latency
+  4. Wrong endpoint
+
+Solution:
+  Step 1: Increase timeout in api_service.dart
+  
+  Currently: 10 seconds
+  Change to: 30 seconds (for testing)
+  
+  ```dart
+  .timeout(
+    const Duration(seconds: 30),  // <-- Increase this
+    onTimeout: () => throw Exception('Request timeout'),
+  )
+  ```
+
+  Step 2: Test endpoint directly
+  curl http://localhost:3001/workers
+  
+  Should respond quickly (< 1 second)
+  If slow = backend issue
+
+  Step 3: Check backend is running properly
+  Look at console output
+  Should not show any error messages
+
+  Step 4: Check database connection
+  If first request slow = DB connecting
+  Subsequent requests should be fast
+
+================================================================================
+
+ERROR 6: 404 Not Found
+
+Symptom:
+  - Error: Status Code 404
+  - Endpoint can't be found
+  - "Not Found"
+
+Causes:
+  1. Wrong endpoint URL
+  2. Typo in endpoint
+  3. Backend route not defined
+
+Solution:
+  Step 1: Verify endpoint name in api_service.dart
+  Check against API_REFERENCE.txt
+  
+  Should be exactly:
+  - /workers (not /workers/, not /worker, not /workers/{id})
+  - /incidents (not /incident)
+  - /permits (not /permit)
+
+  Step 2: Test endpoint with curl
+  curl http://localhost:3001/workers
+  
+  If returns 404 = endpoint doesn't exist
+  If returns 200 = endpoint exists
+
+  Step 3: Check server.js for route definition
+  Search for: router.get('/workers', ...)
+  
+  If missing = need to add endpoint
+
+  Step 4: Restart backend after adding endpoint
+  Ctrl+C
+  npm run dev
+
+================================================================================
+
+ERROR 7: 500 Internal Server Error
+
+Symptom:
+  - Error: Status Code 500
+  - Brief error message
+  - Backend crashed or error
+
+Causes:
+  1. Database query error
+  2. Unhandled exception
+  3. Missing required field
+
+Solution:
+  Step 1: Check backend console logs
+  Look for error message in terminal
+  Should show exact error
+
+  Example errors:
+  - "Column 'first_name' doesn't exist" = typo in field name
+  - "Connection to DB failed" = MySQL not running
+  - "JWT verification failed" = token tampered with
+
+  Step 2: Test with curl and print request body
+  curl -X POST http://localhost:3001/workers \
+       -H "Authorization: Bearer YOUR_TOKEN" \
+       -H "Content-Type: application/json" \
+       -d '{"first_name":"John","last_name":"Doe",...}'
+
+  Step 3: Verify all required fields included
+  Check API_REFERENCE.txt for required fields
+  
+  For example, createWorker needs:
+  - first_name
+  - last_name
+  - email
+  - phone
+  - site_id
+  - hire_date
+
+  Step 4: Check database tables exist
+  Terminal: mysql -u root -p safety_management
+  Query: SHOW TABLES;
+  
+  Should see 32 tables
+
+================================================================================
+
+ERROR 8: Token Expires After 24 Hours
+
+Symptom:
+  - Works initially
+  - After 24 hours: 401 Unauthorized
+  - Need to login again
+
+Causes:
+  JWT tokens expire after 24 hours (backend setting)
+
+Solution:
+  This is NORMAL behavior
+  
+  To fix in production:
+  
+  Option 1: Implement token refresh
+  - Get new token before 24 hours
+  - Store refresh token
+  - Use refresh endpoint (if available)
+  
+  Option 2: Extend token expiry
+  - Edit server.js:
+    const token = jwt.sign(
+      payload,
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }  // <-- Change from '24h'
+    );
+
+  Option 3: Handle 401 gracefully
+  - When getting 401 anywhere
+  - Show logout message
+  - Force login again
+
+================================================================================
+
+DEBUGGING TECHNIQUES
+================================================================================
+
+Technique 1: Print All API Calls
+
+Add logging at top of api_service.dart:
+
+```dart
+static Future<Map<String, dynamic>> login(String username, String password) async {
+  print('>>> LOGIN: $username');  // <-- Add this
+  try {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/login'),
+      // ...
+    );
+    print('<<< LOGIN Response: ${response.statusCode}');  // <-- Add this
+    print('<<< LOGIN Body: ${response.body}');  // <-- Add this
+  } catch (e) {
+    print('<<< LOGIN Error: $e');  // <-- Add this
+  }
+}
+```
+
+Then check Flutter terminal output:
+- >>> shows request
+- <<< shows response
+- Error shows what went wrong
+
+================================================================================
+
+Technique 2: Network Inspection
+
+Use Dio Interceptor to see all requests:
+
+```dart
+_dio.interceptors.add(
+  InterceptorsWrapper(
+    onRequest: (options, handler) {
+      print('→ REQUEST: ${options.method} ${options.path}');
+      print('→ Headers: ${options.headers}');
+      print('→ Data: ${options.data}');
+      return handler.next(options);
+    },
+    onResponse: (response, handler) {
+      print('← RESPONSE: ${response.statusCode}');
+      print('← Data: ${response.data}');
+      return handler.next(response);
+    },
+  ),
+);
+```
+
+================================================================================
+
+Technique 3: Backend Logging
+
+Add console logs in server.js:
+
+```javascript
+app.post('/auth/login', (req, res) => {
+  console.log('>>> Login attempt:', req.body.username);  // Log request
+  
+  // ... validation code ...
+  
+  console.log('<<< Login success');  // Log success
+  res.json({ token: token });
+});
+```
+
+Then watch backend terminal while testing
+
+================================================================================
+
+Technique 4: Database Verification
+
+Verify data in MySQL:
+
+```bash
+mysql -u root -p -e "USE safety_management; SELECT * FROM users;"
+mysql -u root -p -e "USE safety_management; SELECT * FROM workers;"
+```
+
+Check if data is actually there
+
+================================================================================
+
+Technique 5: Test with Postman
+
+Instead of Flutter, test endpoints with Postman first:
+
+1. Download Postman
+2. Create request: POST http://localhost:3001/auth/login
+3. Body (raw JSON): { "username": "admin", "password": "admin123" }
+4. Send
+5. Copy token from response
+6. Test GET /workers with Authorization: Bearer <token>
+
+If Postman works = backend is fine
+If Postman fails = backend problem
+
+================================================================================
+
+CHECKLIST FOR NEW ENDPOINTS
+================================================================================
+
+When testing a new endpoint, verify:
+
+☐ Endpoint URL correct
+  - No trailing slash
+  - Correct method (GET/POST/PUT/DELETE)
+
+☐ Required fields included
+  - Check API_REFERENCE.txt
+  - All fields provided
+
+☐ Authorization header included
+  - "Authorization: Bearer <token>"
+  - Token is valid and not expired
+
+☐ Content-Type header correct
+  - POST/PUT: "Content-Type: application/json"
+  - GET: usually not needed
+
+☐ Response format correct
+  - Success: { "success": true, "data": [...] }
+  - Error: { "success": false, "error": "message" }
+
+☐ Error handling in Flutter
+  - Check response['success']
+  - Handle errors gracefully
+  - Show user-friendly messages
+
+================================================================================
+
+TESTING CHECKLIST - BEFORE DEPLOYMENT
+================================================================================
+
+Login Flow:
+  ☐ Login with admin/admin123 → Get token
+  ☐ Token saved to SharedPreferences
+  ☐ Token used in subsequent requests
+  ☐ Logout clears token
+  ☐ Wrong credentials show error
+
+Dashboard:
+  ☐ Shows metrics correctly
+  ☐ Refreshes on button tap
+  ☐ All cards displayed
+  ☐ No crashes on error
+
+Workers:
+  ☐ Lists all workers
+  ☐ Add new worker works
+  ☐ Delete worker works
+  ☐ Refresh reloads data
+
+Incidents:
+  ☐ Lists all incidents
+  ☐ Report new incident works
+  ☐ Severity levels work
+  ☐ Status displayed correctly
+
+Permits:
+  ☐ Lists all permits
+  ☐ Status colors correct
+  ☐ Data displayed properly
+  ☐ Pagination works (if implemented)
+
+Offline Handling:
+  ☐ App doesn't crash when offline
+  ☐ Error messages shown
+  ☐ Retry works when back online
+
+Performance:
+  ☐ Login < 2 seconds
+  ☐ Dashboard < 3 seconds
+  ☐ List screens < 2 seconds
+  ☐ No memory leaks (check RAM)
+
+================================================================================
+
+USEFUL COMMANDS
+================================================================================
+
+Backend Commands:
+
+# Start backend
+npm run dev
+
+# Check if port 3001 is in use
+lsof -i :3001  (Mac/Linux)
+netstat -ano | findstr :3001  (Windows)
+
+# Kill process on port 3001
+kill -9 PID  (Mac/Linux)
+taskkill /PID PID /F  (Windows)
+
+# Test endpoint with curl
+curl http://localhost:3001/workers
+
+# With authorization
+curl -H "Authorization: Bearer TOKEN" http://localhost:3001/workers
+
+# Check MySQL
+mysql -u root -p -h localhost safety_management
+
+Flutter Commands:
+
+# Clean build
+flutter clean
+
+# Get dependencies
+flutter pub get
+
+# Run app
+flutter run
+
+# Build APK
+flutter build apk --release
+
+# Run on specific device
+flutter devices
+flutter run -d device_id
+
+# View logs
+flutter logs
+
+# Hot reload (while app running)
+r
+
+# Hot restart
+R
+
+# Stop app
+q
+
+================================================================================
+
+DATABASE VERIFICATION
+================================================================================
+
+Check if tables were created:
+
+mysql -u root -p
+
+USE safety_management;
+
+SHOW TABLES;
+
+Should see:
+- users
+- workers
+- incidents
+- permits
+- attendance_logs
+- corrective_actions
+- (and 26 more...)
+
+Total: 32 tables
+
+Check if default admin user exists:
+
+SELECT * FROM users WHERE username='admin';
+
+Should see:
+- id: 1
+- username: admin
+- role: admin
+- email: admin@example.com
+
+If not, create manually:
+
+INSERT INTO users (username, password_hash, email, role)
+VALUES ('admin', '$2b$10$...bcrypt_hash...', 'admin@example.com', 'admin');
+
+================================================================================
+
+PERFORMANCE OPTIMIZATION
+================================================================================
+
+If Flutter app is slow:
+
+1. Reduce timeout periods (backend might be loading)
+   Wait 3-5 attempts before declaring timeout
+
+2. Implement caching
+   Cache dashboard data for 5 minutes
+   Only refresh on manual refresh or after 5 min
+
+3. Lazy load lists
+   Load first 20 items, load more on scroll
+
+4. Cancel requests on back
+   If user navigates away, cancel pending request
+
+5. Use GetX for state management (alternative to Provider)
+   More efficient for complex apps
+
+========= ========================================================
+
+SECURITY CONSIDERATIONS
+========================================================================
+
+Before Production:
+
+☐ Change default credentials (admin/admin123)
+  - Update database
+  - Update documentation
+
+☐ Use HTTPS (not HTTP)
+  - Get SSL certificate
+  - Configure in backend
+
+☐ Enable CORS with specific origins
+  - Instead of app.use(cors())
+  - Use: app.use(cors({ origin: 'https://yourdomain.com' }))
+
+☐ Implement rate limiting
+  - Prevent brute force attacks
+  - Use express-rate-limit package
+
+☐ Validate all inputs
+  - Backend already does this
+  - But double-check
+
+☐ Don't store sensitive data in SharedPreferences
+  - Use secure storage on Android/iOS
+  - Package: flutter_secure_storage
+
+☐ Implement token refresh
+  - Tokens shouldn't be permanently valid
+  - Implement refresh token mechanism
+
+☐ Use environment-specific URLs
+  - Dev: localhost:3001
+  - Production: https://api.yourdomain.com
+
+================================================================================
+
+GETTING HELP
+================================================================================
+
+If still stuck:
+
+1. Check the complete API_REFERENCE.txt
+   - All endpoints documented
+   - Example requests and responses
+
+2. Run backend tests
+   - npm run test (if test file exists)
+   - Or manually test with curl
+
+3. Check backend logs
+   - Terminal where npm run dev runs
+   - Should show exact errors
+
+4. Enable all debug prints
+   - Add print() statements everywhere
+   - Check Flutter terminal output
+
+5. Test with Postman first
+   - If Postman works = Flutter issue
+   - If Postman fails = Backend issue
+
+6. Restart everything
+   - Stop Flutter app
+   - Stop backend (Ctrl+C)
+   - Restart backend: npm run dev
+   - Restart Flutter app: flutter run
+
+================================================================================
+
+Status: Flutter ↔ Backend Connection Guide Complete
+
+Your Flutter app should now successfully connect to your backend!
+
+Questions? Check the guide files created.
+
+================================================================================

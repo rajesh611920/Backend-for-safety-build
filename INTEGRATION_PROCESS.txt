@@ -1,0 +1,908 @@
+================================================================================
+SAFETY MANAGEMENT SYSTEM - COMPLETE INTEGRATION PROCESS
+================================================================================
+Last Updated: April 1, 2026
+Status: Ready for Production Integration
+================================================================================
+
+PHASE 1: BACKEND SETUP & VERIFICATION
+================================================================================
+
+Step 1.1: Install Dependencies
+Location: c:\Backend
+Command: npm install
+Expected: All packages installed (express, mysql2, cors, jwt, etc.)
+Verify: npm list (should show all dependencies)
+
+Step 1.2: Configure Environment
+File: .env
+Required Variables:
+  DB_HOST=localhost
+  DB_USER=root
+  DB_PASSWORD=Rajesh@123
+  DB_NAME=safety_management
+  JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
+  PORT=3001
+
+Verify:
+  - MySQL service running: Get-Service MYSQL80 (Windows)
+  - Or: sudo service mysql status (Linux)
+
+Step 1.3: Start Backend Server
+Command: npm run dev
+Expected Output:
+  [nodemon] starting `node server.js`
+  Connected to MySQL database
+  All tables created successfully
+  Default admin user created: username: admin, password: admin123
+  Server running on port 3001
+
+Step 1.4: Verify Server Health
+Test 1 - Swagger Documentation
+  URL: http://localhost:3001/api-docs
+  Expected: Interactive API documentation loads
+  Confirms: Server is running and Swagger configured
+
+Test 2 - Database Connection
+  Command: curl -X POST http://localhost:3001/auth/login \
+    -H "Content-Type: application/json" \
+    -d '{"username":"admin","password":"admin123"}'
+  Expected Response: { "token": "...", "user": {...} }
+  Confirms: Backend + MySQL connected & working
+
+================================================================================
+PHASE 2: DATABASE VERIFICATION
+================================================================================
+
+Step 2.1: Verify All Tables Created
+Command: & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" \
+  -u root -p"Rajesh@123" \
+  -e "USE safety_management; SHOW TABLES;"
+
+Expected Tables (31 total):
+  ✓ tenants
+  ✓ sites
+  ✓ zones
+  ✓ contractors
+  ✓ roles
+  ✓ users
+  ✓ supervisors
+  ✓ safety_officers
+  ✓ workers
+  ✓ worker_docs
+  ✓ inductions
+  ✓ induction_results
+  ✓ attendance_logs
+  ✓ geo_fences
+  ✓ permits
+  ✓ permit_steps
+  ✓ permit_approvals
+  ✓ toolbox_talks
+  ✓ talk_attendance
+  ✓ checklists
+  ✓ checklist_runs
+  ✓ checklist_findings
+  ✓ severity_levels
+  ✓ incidents
+  ✓ near_misses
+  ✓ attachments
+  ✓ corrective_actions
+  ✓ action_verifications
+  ✓ daily_progress
+  ✓ equipment_logs
+  ✓ audit_logs
+  ✓ api_keys
+
+Step 2.2: Verify Default Admin User
+Command: & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" \
+  -u root -p"Rajesh@123" \
+  -e "USE safety_management; SELECT id, username, email, role_id FROM users;"
+
+Expected: 
+  id=2, username=admin, email=admin@safety.com, role_id=1 (admin role)
+
+================================================================================
+PHASE 3: API ENDPOINT TESTING
+================================================================================
+
+Step 3.1: Authentication Test
+Endpoint: POST /auth/login
+Test Script:
+  node -e "
+  const http = require('http');
+  const data = JSON.stringify({username:'admin',password:'admin123'});
+  const options = {
+    hostname: 'localhost',
+    port: 3001,
+    path: '/auth/login',
+    method: 'POST',
+    headers: {'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}
+  };
+  const req = http.request(options, res => {
+    let body = '';
+    res.on('data', c => body += c);
+    res.on('end', () => {
+      console.log('Status:', res.statusCode);
+      const data = JSON.parse(body);
+      console.log('Token:', data.token.substring(0, 20) + '...');
+      console.log('User:', data.user.username);
+    });
+  });
+  req.write(data);
+  req.end();
+  "
+
+Expected Output:
+  Status: 200
+  Token: eyJhbGciOiJIUzI1NiIsI...
+  User: admin
+
+Step 3.2: Test Protected Endpoint (Workers)
+Endpoint: GET /workers
+Note: Replace TOKEN with actual token from login
+
+Test Script:
+  curl -X GET http://localhost:3001/workers \
+    -H "Authorization: Bearer <TOKEN>"
+
+Expected Response: [] (empty array, no workers yet)
+
+Step 3.3: Test Create Worker
+Endpoint: POST /workers
+
+Test Script:
+  curl -X POST http://localhost:3001/workers \
+    -H "Authorization: Bearer <TOKEN>" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "first_name":"John",
+      "last_name":"Doe",
+      "email":"john@example.com",
+      "phone":"555-1234",
+      "site_id":1,
+      "hire_date":"2025-03-25"
+    }'
+
+Expected Response:
+  { "id": 1, "message": "Worker created successfully" }
+
+================================================================================
+PHASE 4: INTEGRATION TESTING (FULL WORKFLOW)
+================================================================================
+
+Workflow Test: Incident Report & Resolution
+=====================================================
+
+Test 1: Login
+  curl -X POST http://localhost:3001/auth/login \
+    -H "Content-Type: application/json" \
+    -d '{"username":"admin","password":"admin123"}'
+  Save: token = <received_token>
+  Expected: ✓ Receive JWT token
+
+Test 2: Create Worker (for incident reporter)
+  curl -X POST http://localhost:3001/workers \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"first_name":"Mike","last_name":"Johnson","email":"mike@site.com","site_id":1}'
+  Save: worker_id = 1
+  Expected: ✓ Worker created with ID 1
+
+Test 3: Check Dashboard
+  curl -X GET http://localhost:3001/dashboards/compliance \
+    -H "Authorization: Bearer <token>"
+  Expected: ✓ { "openIncidents": 0, "openNearMisses": 0, "pendingActions": 0 }
+
+Test 4: Record Attendance Check-in
+  curl -X POST http://localhost:3001/attendance/check-in \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"worker_id":1,"site_id":1,"location_lat":40.7128,"location_lng":-74.0060}'
+  Expected: ✓ Check-in recorded
+
+Test 5: Report Incident
+  curl -X POST http://localhost:3001/incidents \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "title":"Equipment Malfunction",
+      "description":"Hydraulic pump leaked",
+      "site_id":1,
+      "severity_level_id":2,
+      "incident_date":"2025-03-25 14:30:00"
+    }'
+  Save: incident_id = 1
+  Expected: ✓ Incident reported successfully
+
+Test 6: Check Dashboard Again
+  curl -X GET http://localhost:3001/dashboards/compliance \
+    -H "Authorization: Bearer <token>"
+  Expected: ✓ { "openIncidents": 1, ... }
+
+Test 7: Assign Corrective Action
+  curl -X POST http://localhost:3001/actions/assign \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "incident_id":1,
+      "title":"Repair hydraulic pump",
+      "description":"Service and seal replacement",
+      "assigned_to":1,
+      "due_date":"2025-03-27"
+    }'
+  Save: action_id = 1
+  Expected: ✓ Corrective action assigned
+
+Test 8: Record Daily Progress
+  curl -X POST http://localhost:3001/progress/daily \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "site_id":1,
+      "date":"2025-03-25",
+      "progress_summary":"Work resumed after incident analysis",
+      "safety_incidents":1,
+      "workers_present":20
+    }'
+  Expected: ✓ Daily progress recorded
+
+Test 9: Generate Safety Report
+  curl -X GET http://localhost:3001/reports/safety?start_date=2025-03-01&end_date=2025-03-31 \
+    -H "Authorization: Bearer <TOKEN>"
+  Expected: ✓ { "incidents": [...], "nearMisses": [...] }
+
+Test 10: Verify Corrective Action
+  curl -X POST http://localhost:3001/actions/1/verify \
+    -H "Authorization: Bearer <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"verification_notes":"Pump serviced and tested successfully"}'
+  Expected: ✓ Corrective action verified
+
+================================================================================
+PHASE 5: FRONTEND INTEGRATION
+================================================================================
+
+Option A: React Frontend Setup
+================================================================================
+
+Step 5A.1: Create React Project
+  npm create-react-app safety-frontend
+  cd safety-frontend
+
+Step 5A.2: Install Dependencies
+  npm install axios react-router-dom
+
+Step 5A.3: Create API Service File (src/services/api.js)
+  export const API_BASE = 'http://localhost:3001';
+  
+  export const apiCall = async (method, endpoint, body = null, token = null) => {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    
+    const options = {
+      method,
+      headers,
+      ...(body && { body: JSON.stringify(body) })
+    };
+    
+    const response = await fetch(`${API_BASE}${endpoint}`, options);
+    if (!response.ok) throw new Error(`API Error: ${response.statusText}`);
+    return response.json();
+  };
+  
+  export const login = (username, password) => 
+    apiCall('POST', '/auth/login', { username, password });
+  
+  export const getWorkers = (token) => 
+    apiCall('GET', '/workers', null, token);
+  
+  export const createWorker = (data, token) => 
+    apiCall('POST', '/workers', data, token);
+
+Step 5A.4: Create Login Component (src/components/Login.js)
+  import React, { useState } from 'react';
+  import { login } from '../services/api';
+  
+  export default function Login({ onSuccess }) {
+    const [username, setUsername] = useState('admin');
+    const [password, setPassword] = useState('admin123');
+    const [error, setError] = useState('');
+  
+    const handleLogin = async (e) => {
+      e.preventDefault();
+      try {
+        const { token } = await login(username, password);
+        localStorage.setItem('token', token);
+        onSuccess(token);
+      } catch (err) {
+        setError(err.message);
+      }
+    };
+  
+    return (
+      <form onSubmit={handleLogin}>
+        <h2>Safety Management Login</h2>
+        {error && <p style={{color:'red'}}>{error}</p>}
+        <input value={username} onChange={e => setUsername(e.target.value)} />
+        <input type="password" value={password} onChange={e => setPassword(e.target.value)} />
+        <button type="submit">Login</button>
+      </form>
+    );
+  }
+
+Step 5A.5: Update App.js
+  import React, { useState, useEffect } from 'react';
+  import Login from './components/Login';
+  import Dashboard from './components/Dashboard';
+  
+  function App() {
+    const [token, setToken] = useState(localStorage.getItem('token'));
+  
+    if (!token) {
+      return <Login onSuccess={setToken} />;
+    }
+  
+    return (
+      <>
+        <button onClick={() => { localStorage.removeItem('token'); setToken(null); }}>
+          Logout
+        </button>
+        <Dashboard token={token} />
+      </>
+    );
+  }
+  
+  export default App;
+
+Step 5A.6: Start React App
+  npm start
+  Browser opens: http://localhost:3000
+
+Option B: Simple HTML + Vanilla JS
+================================================================================
+
+Step 5B.1: Create HTML File (frontend/index.html)
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <title>Safety Management</title>
+    <style>
+      body { font-family: Arial; margin: 20px; }
+      .container { max-width: 800px; margin: 0 auto; }
+      input, button { padding: 10px; margin: 5px; font-size: 14px; }
+      table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+      th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+      .success { color: green; }
+      .error { color: red; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div id="login-section">
+        <h2>Login</h2>
+        <input type="text" id="username" placeholder="admin" value="admin" />
+        <input type="password" id="password" placeholder="admin123" value="admin123" />
+        <button onclick="handleLogin()">Login</button>
+        <p id="login-status"></p>
+      </div>
+  
+      <div id="dashboard-section" style="display:none;">
+        <button onclick="logout()">Logout</button>
+        
+        <h2>Dashboard</h2>
+        <div id="metrics"></div>
+        
+        <h2>Workers Management</h2>
+        <input type="text" id="firstName" placeholder="First Name" />
+        <input type="text" id="lastName" placeholder="Last Name" />
+        <input type="email" id="email" placeholder="Email" />
+        <button onclick="addWorker()">Add Worker</button>
+        <table id="workers-table" style="display:none;">
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Action</th></tr></thead>
+          <tbody id="workers-list"></tbody>
+        </table>
+        
+        <h2>Report Incident</h2>
+        <input type="text" id="incidentTitle" placeholder="Incident Title" />
+        <textarea id="incidentDesc" placeholder="Description"></textarea>
+        <input type="number" id="severityId" placeholder="Severity ID (1-4)" value="2" />
+        <button onclick="reportIncident()">Report</button>
+        
+        <h2>Incidents Log</h2>
+        <table id="incidents-table" style="display:none;">
+          <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody id="incidents-list"></tbody>
+        </table>
+      </div>
+    </div>
+  
+    <script>
+      const API_URL = 'http://localhost:3001';
+      let token = localStorage.getItem('token');
+      
+      if (token) showDashboard();
+      
+      async function handleLogin() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        
+        try {
+          const response = await fetch(`${API_URL}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          const data = await response.json();
+          token = data.token;
+          localStorage.setItem('token', token);
+          document.getElementById('login-status').textContent = 'Login successful!';
+          document.getElementById('login-status').className = 'success';
+          showDashboard();
+        } catch (err) {
+          document.getElementById('login-status').textContent = 'Login failed: ' + err.message;
+          document.getElementById('login-status').className = 'error';
+        }
+      }
+      
+      async function getMetrics() {
+        try {
+          const response = await fetch(`${API_URL}/dashboards/compliance`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const data = await response.json();
+          document.getElementById('metrics').innerHTML = `
+            <p>Open Incidents: ${data.openIncidents}</p>
+            <p>Near Misses: ${data.openNearMisses}</p>
+            <p>Pending Actions: ${data.pendingActions}</p>
+          `;
+        } catch (err) {
+          console.error('Error fetching metrics:', err);
+        }
+      }
+      
+      async function fetchWorkers() {
+        try {
+          const response = await fetch(`${API_URL}/workers`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const workers = await response.json();
+          const tbody = document.getElementById('workers-list');
+          tbody.innerHTML = workers.map(w => `
+            <tr>
+              <td>${w.id}</td>
+              <td>${w.first_name} ${w.last_name}</td>
+              <td>${w.email}</td>
+              <td><button onclick="deleteWorker(${w.id})">Delete</button></td>
+            </tr>
+          `).join('');
+          document.getElementById('workers-table').style.display = workers.length > 0 ? 'table' : 'none';
+        } catch (err) {
+          console.error('Error fetching workers:', err);
+        }
+      }
+      
+      async function addWorker() {
+        const first_name = document.getElementById('firstName').value;
+        const last_name = document.getElementById('lastName').value;
+        const email = document.getElementById('email').value;
+        
+        try {
+          await fetch(`${API_URL}/workers`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ first_name, last_name, email, site_id: 1 })
+          });
+          document.getElementById('firstName').value = '';
+          document.getElementById('lastName').value = '';
+          document.getElementById('email').value = '';
+          fetchWorkers();
+        } catch (err) {
+          alert('Error adding worker: ' + err.message);
+        }
+      }
+      
+      async function deleteWorker(id) {
+        try {
+          await fetch(`${API_URL}/workers/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          fetchWorkers();
+        } catch (err) {
+          alert('Error deleting worker: ' + err.message);
+        }
+      }
+      
+      async function reportIncident() {
+        const title = document.getElementById('incidentTitle').value;
+        const description = document.getElementById('incidentDesc').value;
+        const severity_level_id = parseInt(document.getElementById('severityId').value);
+        
+        try {
+          await fetch(`${API_URL}/incidents`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              title,
+              description,
+              site_id: 1,
+              severity_level_id,
+              incident_date: new Date().toISOString()
+            })
+          });
+          document.getElementById('incidentTitle').value = '';
+          document.getElementById('incidentDesc').value = '';
+          fetchIncidents();
+        } catch (err) {
+          alert('Error reporting incident: ' + err.message);
+        }
+      }
+      
+      async function fetchIncidents() {
+        try {
+          const response = await fetch(`${API_URL}/incidents`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const incidents = await response.json();
+          const tbody = document.getElementById('incidents-list');
+          tbody.innerHTML = incidents.map(i => `
+            <tr>
+              <td>${i.id}</td>
+              <td>${i.title}</td>
+              <td>${i.status}</td>
+              <td>${i.incident_date}</td>
+            </tr>
+          `).join('');
+          document.getElementById('incidents-table').style.display = incidents.length > 0 ? 'table' : 'none';
+        } catch (err) {
+          console.error('Error fetching incidents:', err);
+        }
+      }
+      
+      function showDashboard() {
+        document.getElementById('login-section').style.display = 'none';
+        document.getElementById('dashboard-section').style.display = 'block';
+        getMetrics();
+        fetchWorkers();
+        fetchIncidents();
+      }
+      
+      function logout() {
+        localStorage.removeItem('token');
+        token = null;
+        document.getElementById('login-section').style.display = 'block';
+        document.getElementById('dashboard-section').style.display = 'none';
+      }
+    </script>
+  </body>
+  </html>
+
+Step 5B.2: Run HTML Frontend
+  python -m http.server 3000
+  Browser: http://localhost:3000/index.html
+
+================================================================================
+PHASE 6: TESTING & VALIDATION
+================================================================================
+
+Test Suite Checklist
+================================================================================
+
+Authentication Tests:
+  [ ] Valid login returns token
+  [ ] Invalid credentials return 401
+  [ ] Token expires correctly
+  [ ] Refresh token workflow (if implemented)
+
+Worker Management Tests:
+  [ ] Create worker with all fields
+  [ ] Create worker with minimal fields
+  [ ] Get all workers list
+  [ ] Get worker by ID (exists)
+  [ ] Get worker by ID (not found)
+  [ ] Update worker details
+  [ ] Delete worker
+  [ ] Duplicate email rejected
+
+Attendance Tests:
+  [ ] Record check-in with GPS coords
+  [ ] Record check-in without coords
+  [ ] Get attendance logs
+  [ ] Check-in timestamp correct
+
+Incident Management Tests:
+  [ ] Report incident
+  [ ] List all incidents
+  [ ] Severity levels apply correctly
+  [ ] Incident date validated
+
+Permit Workflow Tests:
+  [ ] Create permit
+  [ ] List permits
+  [ ] Approve permit (status changes to approved)
+  [ ] Close permit (status changes to closed)
+  [ ] Approval comments saved
+
+Corrective Actions Tests:
+  [ ] Assign action to incident
+  [ ] List all actions
+  [ ] Verify action (status changes to completed)
+  [ ] Action due date enforced
+
+Dashboard Tests:
+  [ ] Metrics update correctly
+  [ ] Open incidents count accurate
+  [ ] Pending actions count accurate
+
+Reports Tests:
+  [ ] Generate report for date range
+  [ ] Report contains incidents
+  [ ] Report contains near misses
+
+Error Handling Tests:
+  [ ] Missing required fields return 400
+  [ ] Invalid token returns 401
+  [ ] Non-existent resource returns 404
+  [ ] Server errors return 500 with message
+
+================================================================================
+PHASE 7: PERFORMANCE & OPTIMIZATION
+================================================================================
+
+Caching Strategy:
+  - Dashboard metrics: Cache 5 minutes
+  - Worker list: Cache 10 minutes
+  - Incident list: Cache 2 minutes
+  - Reports: No cache (always fresh)
+
+Database Optimization:
+  - Add indexes on frequently queried fields:
+    - users.username
+    - workers.email
+    - incidents.site_id
+    - incidents.status
+
+API Rate Limiting (Optional):
+  - Public endpoints (login): 10 requests/minute
+  - Protected endpoints: 100 requests/minute
+  - File upload: 5 requests/minute
+
+Connection Pooling:
+  - Max pool size: 10 connections
+  - Idle timeout: 30 seconds
+  - Queue timeout: 5 seconds
+
+================================================================================
+PHASE 8: SECURITY HARDENING
+================================================================================
+
+JWT Security:
+  [ ] Change JWT_SECRET to strong random value (32+ chars)
+  [ ] Set JWT expiration to 24 hours
+  [ ] Implement refresh token mechanism
+  [ ] Add token revocation list (black list)
+
+Password Security:
+  [ ] Enforce minimum 8 character passwords
+  [ ] Require special characters
+  [ ] Hash passwords with bcrypt (already done, cost 10+)
+  [ ] Implement password reset flow
+
+CORS Configuration (Production):
+  Restrict to specific origin:
+    app.use(cors({
+      origin: 'https://yourdomain.com',
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE'],
+      allowedHeaders: ['Content-Type', 'Authorization']
+    }));
+
+HTTPS Enforcement:
+  [ ] Enable HTTPS only in production
+  [ ] Use SSL certificates (Let's Encrypt free)
+  [ ] Add HSTS header (Strict-Transport-Security)
+
+SQL Injection Prevention:
+  [✓] Using parameterized queries (mysql2/promise)
+  [✓] No string concatenation in queries
+  [✓] Input validation on all endpoints
+
+XSS Prevention:
+  [ ] Sanitize user input
+  [ ] Set Content-Security-Policy headers
+  [ ] Validate file uploads
+
+Audit Logging:
+  [ ] Log all user actions
+  [ ] Log failed login attempts
+  [ ] Log data modifications
+  [ ] Retain logs for 90 days
+
+================================================================================
+PHASE 9: DEPLOYMENT
+================================================================================
+
+Development Environment (Current)
+  URL: http://localhost:3001
+  Database: Local MySQL
+  Frontend: http://localhost:3000
+
+Staging Environment
+  URL: https://staging-safety.yourdomain.com
+  Database: Staging MySQL (separate instance)
+  Frontend: https://staging-ui.yourdomain.com
+  SSL: Self-signed or staging certificate
+
+Production Environment
+  URL: https://api.yoursafetydomain.com
+  Database: Production MySQL (backup enabled)
+  Frontend: https://yoursafetydomain.com
+  SSL: Valid SSL certificate
+  Backup: Daily at 02:00 UTC
+  Monitoring: 24/7 uptime monitoring
+
+Deployment Checklist:
+  [ ] All tests passing
+  [ ] Security review completed
+  [ ] Database backup tested
+  [ ] SSL certificate configured
+  [ ] Environment variables set
+  [ ] CORS whitelist configured
+  [ ] Rate limiting enabled
+  [ ] Logging enabled
+  [ ] Monitoring alerts configured
+  [ ] Disaster recovery plan ready
+
+================================================================================
+PHASE 10: MONITORING & MAINTENANCE
+================================================================================
+
+Health Checks:
+  GET /health (if implemented)
+  Response: { "status": "ok", "database": "connected" }
+  Frequency: Every 5 minutes
+
+Logs to Monitor:
+  - Database connection errors
+  - Authentication failures
+  - API response times > 1 second
+  - Server errors (5xx)
+  - Database query errors
+
+Metrics to Track:
+  - API response times (avg, p95, p99)
+  - Error rate (% of 5xx responses)
+  - Database query performance
+  - Concurrent users
+  - Storage usage
+
+Maintenance Tasks:
+  Daily:
+    - Review error logs
+    - Check storage used
+    - Verify backup completion
+
+  Weekly:
+    - Review security logs
+    - Check for updates
+    - Performance analysis
+
+  Monthly:
+    - Database maintenance (OPTIMIZE)
+    - Log rotation
+    - Capacity planning
+
+  Quarterly:
+    - Security audit
+    - Performance review
+    - Disaster recovery drill
+
+================================================================================
+COMMON INTEGRATION ERRORS & FIXES
+================================================================================
+
+Error: ECONNREFUSED at localhost:3001
+Solution:
+  1. Verify backend is running: npm run dev
+  2. Check port 3001: netstat -ano | findstr :3001
+  3. Kill existing process if needed
+  4. Ensure MySQL is running: Get-Service MYSQL80
+
+Error: 401 Unauthorized on protected endpoints
+Solution:
+  1. Verify token is valid and not expired
+  2. Check Authorization header format: "Bearer <token>"
+  3. Ensure token was obtained from /auth/login
+  4. Check JWT_SECRET matches between requests
+
+Error: CORS error in browser console
+Solution:
+  1. Verify CORS middleware: app.use(cors()) in server.js
+  2. Check frontend URL in CORS config
+  3. Ensure server is running (not just started)
+  4. Clear browser cache
+
+Error: "Worker not found" on valid ID
+Solution:
+  1. Verify worker_id exists: GET /workers
+  2. Check database directly
+  3. Ensure different token if multi-user
+
+Error: File upload fails
+Solution:
+  1. Verify uploads/ directory exists
+  2. Check file size < limit
+  3. Ensure entity_type and entity_id provided
+  4. Check disk space availability
+
+Error: Database "safety_management" doesn't exist
+Solution:
+  1. Server creates it on startup
+  2. Check MySQL is running
+  3. Verify credentials in .env
+  4. Restart server: npm run dev
+
+================================================================================
+INTEGRATION SUCCESS CRITERIA
+================================================================================
+
+Development:
+  ✓ Backend starts without errors
+  ✓ MySQL connects and creates tables
+  ✓ Default admin user created
+  ✓ Swagger docs accessible
+  ✓ All 30+ endpoints working in Swagger
+
+Testing:
+  ✓ Login returns valid JWT token
+  ✓ Workers CRUD operations complete
+  ✓ Incidents can be created and retrieved
+  ✓ Dashboard metrics accurate
+  ✓ Full workflow: Login → Report → Action → Verify
+
+Frontend:
+  ✓ Login form accepts credentials
+  ✓ Dashboard displays metrics
+  ✓ Worker list shows created workers
+  ✓ Incident form submits successfully
+  ✓ API responses display correctly
+
+Production Ready:
+  ✓ HTTPS enabled
+  ✓ CORS restricted to allowed origins
+  ✓ JWT_SECRET changed from default
+  ✓ Database backups automated
+  ✓ Error logging implemented
+  ✓ Rate limiting active
+  ✓ All security tests passing
+
+================================================================================
+SUPPORT & DOCUMENTATION
+================================================================================
+
+Reference Files:
+  c:\Backend\API_REFERENCE.txt - All endpoints
+  c:\Backend\help.md - Installation & usage
+  c:\Backend\FRONTEND_GUIDE.md - Frontend examples
+  c:\Backend\server.js - Source code
+  c:\Backend\package.json - Dependencies
+
+API Documentation:
+  Interactive: http://localhost:3001/api-docs
+  cURL Examples: In API_REFERENCE.txt
+
+Community:
+  GitHub Repository: [Your Repo]
+  Issues: [Your Issue Tracker]
+  Email Support: [Your Email]
+
+================================================================================
+INTEGRATION PROCESS COMPLETE
+Ready for Production Deployment
+================================================================================

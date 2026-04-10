@@ -1,0 +1,1643 @@
+================================================================================
+SAFETY MANAGEMENT SYSTEM - FLUTTER INTEGRATION GUIDE
+================================================================================
+Backend: http://localhost:3001
+Flutter Version: 3.x or higher
+Status: Ready for Integration
+Last Updated: April 1, 2026
+
+================================================================================
+STEP 1: FLUTTER PROJECT SETUP
+================================================================================
+
+1.1 Create New Flutter Project (if not done yet):
+  flutter create safety_management
+  cd safety_management
+
+1.2 Add Required Dependencies:
+  Edit: pubspec.yaml
+  
+  Add to dependencies:
+  dependencies:
+    flutter:
+      sdk: flutter
+    http: ^1.1.0
+    shared_preferences: ^2.2.0
+    provider: ^6.0.0
+    cupertino_icons: ^1.0.2
+
+  Run:
+  flutter pub get
+
+1.3 File Structure:
+  lib/
+  ├── main.dart
+  ├── screens/
+  │   ├── login_screen.dart
+  │   ├── dashboard_screen.dart
+  │   ├── workers_screen.dart
+  │   ├── incidents_screen.dart
+  │   └── permits_screen.dart
+  ├── services/
+  │   ├── api_service.dart
+  │   └── storage_service.dart
+  ├── models/
+  │   ├── user_model.dart
+  │   ├── worker_model.dart
+  │   └── incident_model.dart
+  └── providers/
+      ├── auth_provider.dart
+      └── app_provider.dart
+
+================================================================================
+STEP 2: CREATE API SERVICE
+================================================================================
+
+File: lib/services/api_service.dart
+
+```dart
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class ApiService {
+  static const String baseUrl = 'http://localhost:3001';
+  static late SharedPreferences _prefs;
+  
+  // Initialize SharedPreferences
+  static Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+  }
+  
+  // Get stored token
+  static Future<String?> getToken() async {
+    return _prefs.getString('token');
+  }
+  
+  // Save token
+  static Future<void> saveToken(String token) async {
+    await _prefs.setString('token', token);
+  }
+  
+  // Clear token (logout)
+  static Future<void> clearToken() async {
+    await _prefs.remove('token');
+  }
+  
+  // Build headers with authorization
+  static Future<Map<String, String>> getHeaders({bool requireAuth = true}) async {
+    Map<String, String> headers = {
+      'Content-Type': 'application/json',
+    };
+    
+    if (requireAuth) {
+      final token = await getToken();
+      if (token != null) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    
+    return headers;
+  }
+  
+  // LOGIN
+  static Future<Map<String, dynamic>> login(String username, String password) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/login'),
+        headers: await getHeaders(requireAuth: false),
+        body: jsonEncode({
+          'username': username,
+          'password': password,
+        }),
+      ).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw Exception('Request timeout'),
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        await saveToken(data['token']);
+        return {'success': true, 'data': data};
+      } else {
+        return {'success': false, 'error': 'Login failed'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // GET DASHBOARD
+  static Future<Map<String, dynamic>> getDashboard() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/dashboards/compliance'),
+        headers: await getHeaders(),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': 'Failed to fetch dashboard'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // GET WORKERS
+  static Future<Map<String, dynamic>> getWorkers() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/workers'),
+        headers: await getHeaders(),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': 'Failed to fetch workers'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // CREATE WORKER
+  static Future<Map<String, dynamic>> createWorker({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    required int siteId,
+    required String hireDate,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/workers'),
+        headers: await getHeaders(),
+        body: jsonEncode({
+          'first_name': firstName,
+          'last_name': lastName,
+          'email': email,
+          'phone': phone,
+          'site_id': siteId,
+          'hire_date': hireDate,
+        }),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': jsonDecode(response.body)['error'] ?? 'Failed to create worker'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // DELETE WORKER
+  static Future<Map<String, dynamic>> deleteWorker(int workerId) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/workers/$workerId'),
+        headers: await getHeaders(),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': 'Failed to delete worker'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // GET INCIDENTS
+  static Future<Map<String, dynamic>> getIncidents() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/incidents'),
+        headers: await getHeaders(),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': 'Failed to fetch incidents'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // CREATE INCIDENT
+  static Future<Map<String, dynamic>> createIncident({
+    required String title,
+    required String description,
+    required int siteId,
+    required int severityLevelId,
+    required String incidentDate,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/incidents'),
+        headers: await getHeaders(),
+        body: jsonEncode({
+          'title': title,
+          'description': description,
+          'site_id': siteId,
+          'severity_level_id': severityLevelId,
+          'incident_date': incidentDate,
+        }),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': jsonDecode(response.body)['error'] ?? 'Failed to create incident'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // GET PERMITS
+  static Future<Map<String, dynamic>> getPermits() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/permits'),
+        headers: await getHeaders(),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': 'Failed to fetch permits'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // GET ATTENDANCE
+  static Future<Map<String, dynamic>> getAttendance() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/attendance'),
+        headers: await getHeaders(),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': 'Failed to fetch attendance'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // RECORD CHECK-IN
+  static Future<Map<String, dynamic>> recordCheckIn({
+    required int workerId,
+    required int siteId,
+    required double lat,
+    required double lng,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/attendance/check-in'),
+        headers: await getHeaders(),
+        body: jsonEncode({
+          'worker_id': workerId,
+          'site_id': siteId,
+          'location_lat': lat,
+          'location_lng': lng,
+        }),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': 'Failed to record check-in'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  // GET ACTIONS
+  static Future<Map<String, dynamic>> getActions() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/actions'),
+        headers: await getHeaders(),
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      } else if (response.statusCode == 401) {
+        await clearToken();
+        return {'success': false, 'error': 'Unauthorized', 'needsLogin': true};
+      } else {
+        return {'success': false, 'error': 'Failed to fetch actions'};
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+}
+```
+
+================================================================================
+STEP 3: CREATE AUTH PROVIDER
+================================================================================
+
+File: lib/providers/auth_provider.dart
+
+```dart
+import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
+class AuthProvider extends ChangeNotifier {
+  bool _isLoggedIn = false;
+  String? _username;
+  bool _isLoading = false;
+  String? _error;
+  
+  bool get isLoggedIn => _isLoggedIn;
+  String? get username => _username;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+  
+  AuthProvider() {
+    checkLoginStatus();
+  }
+  
+  // Check if user is already logged in
+  Future<void> checkLoginStatus() async {
+    final token = await ApiService.getToken();
+    _isLoggedIn = token != null;
+    notifyListeners();
+  }
+  
+  // Login
+  Future<bool> login(String username, String password) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    
+    final result = await ApiService.login(username, password);
+    
+    if (result['success']) {
+      _isLoggedIn = true;
+      _username = username;
+      _error = null;
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } else {
+      _isLoggedIn = false;
+      _error = result['error'];
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+  
+  // Logout
+  Future<void> logout() async {
+    await ApiService.clearToken();
+    _isLoggedIn = false;
+    _username = null;
+    _error = null;
+    notifyListeners();
+  }
+}
+```
+
+================================================================================
+STEP 4: FLUTTER LOGIN SCREEN
+================================================================================
+
+File: lib/screens/login_screen.dart
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({Key? key}) : super(key: key);
+  
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late String _username = 'admin';
+  late String _password = 'admin123';
+  bool _showPassword = false;
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Safety Management - Login'),
+        backgroundColor: Colors.blue,
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 50),
+                
+                // Logo/Title
+                const Icon(Icons.security, size: 80, color: Colors.blue),
+                const SizedBox(height: 20),
+                const Text(
+                  'Safety Management System',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 50),
+                
+                // Username Field
+                TextFormField(
+                  initialValue: _username,
+                  decoration: InputDecoration(
+                    labelText: 'Username',
+                    prefixIcon: const Icon(Icons.person),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter username';
+                    }
+                    return null;
+                  },
+                  onChanged: (value) => _username = value,
+                ),
+                const SizedBox(height: 20),
+                
+                // Password Field
+                TextFormField(
+                  initialValue: _password,
+                  obscureText: !_showPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    prefixIcon: const Icon(Icons.lock),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _showPassword ? Icons.visibility : Icons.visibility_off,
+                      ),
+                      onPressed: () {
+                        setState(() => _showPassword = !_showPassword);
+                      },
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter password';
+                    }
+                    return null;
+                  },
+                  onChanged: (value) => _password = value,
+                ),
+                const SizedBox(height: 30),
+                
+                // Error Message
+                if (context.watch<AuthProvider>().error != null)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      border: Border.all(color: Colors.red),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      context.watch<AuthProvider>().error!,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                
+                // Login Button
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: context.watch<AuthProvider>().isLoading
+                        ? null
+                        : () async {
+                            if (_formKey.currentState!.validate()) {
+                              final success = await context
+                                  .read<AuthProvider>()
+                                  .login(_username, _password);
+                              
+                              if (success && mounted) {
+                                Navigator.of(context).pushReplacementNamed('/dashboard');
+                              }
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      backgroundColor: Colors.blue,
+                    ),
+                    child: context.watch<AuthProvider>().isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Login',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+STEP 5: FLUTTER DASHBOARD SCREEN
+================================================================================
+
+File: lib/screens/dashboard_screen.dart
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
+import '../services/api_service.dart';
+
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({Key? key}) : super(key: key);
+  
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  late Future<Map<String, dynamic>> _dashboardFuture;
+  
+  @override
+  void initState() {
+    super.initState();
+    _dashboardFuture = _fetchDashboard();
+  }
+  
+  Future<Map<String, dynamic>> _fetchDashboard() async {
+    return await ApiService.getDashboard();
+  }
+  
+  void _refreshDashboard() {
+    setState(() {
+      _dashboardFuture = _fetchDashboard();
+    });
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Safety Dashboard'),
+        backgroundColor: Colors.blue,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshDashboard,
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () {
+              context.read<AuthProvider>().logout();
+              Navigator.of(context)
+                  .pushNamedAndRemoveUntil('/login', (route) => false);
+            },
+          ),
+        ],
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _dashboardFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          if (snapshot.hasError || !(snapshot.data?['success'] ?? false)) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error, size: 48, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text(
+                    snapshot.data?['error'] ?? 'Error loading dashboard',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _refreshDashboard,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+          
+          final data = snapshot.data!['data'] as Map<String, dynamic>;
+          final incidents = data['openIncidents'] ?? 0;
+          final nearMisses = data['openNearMisses'] ?? 0;
+          final pendingActions = data['pendingActions'] ?? 0;
+          
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Safety Metrics',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  
+                  // Metric Cards
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildMetricCard(
+                          title: 'Open Incidents',
+                          value: '$incidents',
+                          color: Colors.red,
+                          icon: Icons.warning,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _buildMetricCard(
+                          title: 'Near Misses',
+                          value: '$nearMisses',
+                          color: Colors.orange,
+                          icon: Icons.info,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildMetricCard(
+                          title: 'Pending Actions',
+                          value: '$pendingActions',
+                          color: Colors.blue,
+                          icon: Icons.assignment,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.green.withOpacity(0.1),
+                            border: Border.all(color: Colors.green),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.all(16),
+                          child: const Column(
+                            children: [
+                              Icon(Icons.check_circle, size: 32, color: Colors.green),
+                              SizedBox(height: 8),
+                              Text(
+                                'System',
+                                style: TextStyle(fontSize: 12, color: Colors.grey),
+                              ),
+                              Text(
+                                'Operational',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  
+                  const SizedBox(height: 30),
+                  
+                  // Navigation Menu
+                  const Text(
+                    'Quick Menu',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  _buildMenuButton(
+                    title: 'Workers Management',
+                    icon: Icons.people,
+                    onTap: () => Navigator.pushNamed(context, '/workers'),
+                  ),
+                  _buildMenuButton(
+                    title: 'Incidents',
+                    icon: Icons.warning_amber,
+                    onTap: () => Navigator.pushNamed(context, '/incidents'),
+                  ),
+                  _buildMenuButton(
+                    title: 'Permits',
+                    icon: Icons.document_scanner,
+                    onTap: () => Navigator.pushNamed(context, '/permits'),
+                  ),
+                  _buildMenuButton(
+                    title: 'Attendance',
+                    icon: Icons.check_circle,
+                    onTap: () => Navigator.pushNamed(context, '/attendance'),
+                  ),
+                  _buildMenuButton(
+                    title: 'Actions',
+                    icon: Icons.assignment_turned_in,
+                    onTap: () => Navigator.pushNamed(context, '/actions'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+  
+  Widget _buildMetricCard({
+    required String title,
+    required String value,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Icon(icon, size: 32, color: color),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildMenuButton({
+    required String title,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 24, color: Colors.blue),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
+            const Icon(Icons.arrow_forward, color: Colors.grey),
+          ],
+        ),
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+STEP 6: MAIN APP FILE
+================================================================================
+
+File: lib/main.dart
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'services/api_service.dart';
+import 'providers/auth_provider.dart';
+import 'screens/login_screen.dart';
+import 'screens/dashboard_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ApiService.init();
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({Key? key}) : super(key: key);
+  
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ],
+      child: MaterialApp(
+        title: 'Safety Management',
+        theme: ThemeData(
+          primarySwatch: Colors.blue,
+          useMaterial3: true,
+        ),
+        home: Consumer<AuthProvider>(
+          builder: (context, authProvider, _) {
+            return authProvider.isLoggedIn
+                ? const DashboardScreen()
+                : const LoginScreen();
+          },
+        ),
+        routes: {
+          '/login': (context) => const LoginScreen(),
+          '/dashboard': (context) => const DashboardScreen(),
+        },
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+STEP 7: FLUTTER WORKERS SCREEN
+================================================================================
+
+File: lib/screens/workers_screen.dart
+
+```dart
+import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
+class WorkersScreen extends StatefulWidget {
+  const WorkersScreen({Key? key}) : super(key: key);
+  
+  @override
+  State<WorkersScreen> createState() => _WorkersScreenState();
+}
+
+class _WorkersScreenState extends State<WorkersScreen> {
+  late Future<Map<String, dynamic>> _workersFuture;
+  
+  @override
+  void initState() {
+    super.initState();
+    _workersFuture = ApiService.getWorkers();
+  }
+  
+  void _refreshWorkers() {
+    setState(() {
+      _workersFuture = ApiService.getWorkers();
+    });
+  }
+  
+  void _showAddWorkerDialog() {
+    final formKey = GlobalKey<FormState>();
+    String firstName = '';
+    String lastName = '';
+    String email = '';
+    String phone = '';
+    String hireDate = '';
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add New Worker'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'First Name'),
+                  onChanged: (value) => firstName = value,
+                  validator: (value) => value!.isEmpty ? 'Required' : null,
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Last Name'),
+                  onChanged: (value) => lastName = value,
+                  validator: (value) => value!.isEmpty ? 'Required' : null,
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  onChanged: (value) => email = value,
+                  validator: (value) => value!.isEmpty ? 'Required' : null,
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Phone'),
+                  onChanged: (value) => phone = value,
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(
+                    labelText: 'Hire Date (YYYY-MM-DD)',
+                  ),
+                  onChanged: (value) => hireDate = value,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (formKey.currentState!.validate()) {
+                final result = await ApiService.createWorker(
+                  firstName: firstName,
+                  lastName: lastName,
+                  email: email,
+                  phone: phone,
+                  siteId: 1,
+                  hireDate: hireDate,
+                );
+                
+                if (mounted) {
+                  Navigator.pop(context);
+                  _refreshWorkers();
+                  
+                  if (result['success']) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Worker added successfully')),
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error: ${result['error']}')),
+                    );
+                  }
+                }
+              }
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Workers Management'),
+        backgroundColor: Colors.blue,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshWorkers,
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddWorkerDialog,
+        backgroundColor: Colors.blue,
+        child: const Icon(Icons.add),
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _workersFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          if (!snapshot.data?['success'] ?? false) {
+            return Center(
+              child: Text('Error: ${snapshot.data?['error']}'),
+            );
+          }
+          
+          final workers = snapshot.data!['data'] as List;
+          
+          return workers.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.people_outline, size: 64, color: Colors.grey),
+                      const SizedBox(height: 16),
+                      const Text('No workers found'),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _showAddWorkerDialog,
+                        child: const Text('Add First Worker'),
+                      ),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: workers.length,
+                  itemBuilder: (context, index) {
+                    final worker = workers[index];
+                    return ListTile(
+                      leading: const Icon(Icons.person),
+                      title: Text(
+                        '${worker['first_name']} ${worker['last_name']}',
+                      ),
+                      subtitle: Text(worker['email']),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text('Delete Worker?'),
+                              content: const Text(
+                                'Are you sure you want to delete this worker?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () => Navigator.pop(context, true),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                  ),
+                                  child: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          );
+                          
+                          if (confirmed ?? false) {
+                            final result = await ApiService.deleteWorker(
+                              worker['id'],
+                            );
+                            if (mounted) {
+                              _refreshWorkers();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    result['success']
+                                        ? 'Worker deleted'
+                                        : 'Error: ${result['error']}',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                    );
+                  },
+                );
+        },
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+STEP 8: FLUTTER INCIDENTS SCREEN
+================================================================================
+
+File: lib/screens/incidents_screen.dart
+
+```dart
+import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
+class IncidentsScreen extends StatefulWidget {
+  const IncidentsScreen({Key? key}) : super(key: key);
+  
+  @override
+  State<IncidentsScreen> createState() => _IncidentsScreenState();
+}
+
+class _IncidentsScreenState extends State<IncidentsScreen> {
+  late Future<Map<String, dynamic>> _incidentsFuture;
+  
+  @override
+  void initState() {
+    super.initState();
+    _incidentsFuture = ApiService.getIncidents();
+  }
+  
+  void _refreshIncidents() {
+    setState(() {
+      _incidentsFuture = ApiService.getIncidents();
+    });
+  }
+  
+  void _showReportIncidentDialog() {
+    final formKey = GlobalKey<FormState>();
+    String title = '';
+    String description = '';
+    int severityLevel = 2;
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Report New Incident'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Title'),
+                  onChanged: (value) => title = value,
+                  validator: (value) => value!.isEmpty ? 'Required' : null,
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Description'),
+                  maxLines: 3,
+                  onChanged: (value) => description = value,
+                  validator: (value) => value!.isEmpty ? 'Required' : null,
+                ),
+                DropdownButtonFormField<int>(
+                  value: severityLevel,
+                  decoration: const InputDecoration(labelText: 'Severity Level'),
+                  items: [
+                    for (int i = 1; i <= 4; i++)
+                      DropdownMenuItem(
+                        value: i,
+                        child: Text(
+                          ['', 'Low', 'Medium', 'High', 'Critical'][i],
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) => severityLevel = value!,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (formKey.currentState!.validate()) {
+                final result = await ApiService.createIncident(
+                  title: title,
+                  description: description,
+                  siteId: 1,
+                  severityLevelId: severityLevel,
+                  incidentDate: DateTime.now().toIso8601String(),
+                );
+                
+                if (mounted) {
+                  Navigator.pop(context);
+                  _refreshIncidents();
+                  
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        result['success']
+                            ? 'Incident reported successfully'
+                            : 'Error: ${result['error']}',
+                      ),
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text('Report'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Color _getSeverityColor(int severity) {
+    switch (severity) {
+      case 1:
+        return Colors.green;
+      case 2:
+        return Colors.yellow;
+      case 3:
+        return Colors.orange;
+      case 4:
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Incidents'),
+        backgroundColor: Colors.blue,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshIncidents,
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showReportIncidentDialog,
+        backgroundColor: Colors.red,
+        child: const Icon(Icons.add),
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _incidentsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          if (!snapshot.data?['success'] ?? false) {
+            return Center(
+              child: Text('Error: ${snapshot.data?['error']}'),
+            );
+          }
+          
+          final incidents = snapshot.data!['data'] as List;
+          
+          return incidents.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.check_circle,
+                        size: 64,
+                        color: Colors.green,
+                      ),
+                      const SizedBox(height: 16),
+                      const Text('No incidents reported'),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: incidents.length,
+                  itemBuilder: (context, index) {
+                    final incident = incidents[index];
+                    return Card(
+                      margin: const EdgeInsets.all(8),
+                      child: ListTile(
+                        leading: Container(
+                          width: 8,
+                          decoration: BoxDecoration(
+                            color: _getSeverityColor(
+                              incident['severity_level_id'] ?? 2,
+                            ),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        title: Text(incident['title']),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              incident['description'],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              'Status: ${incident['status']}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+        },
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+STEP 9: UPDATE PUBSPEC.YAML
+================================================================================
+
+pubspec.yaml:
+
+```yaml
+name: safety_management
+description: "Safety Management System Flutter App"
+
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.1.0
+  shared_preferences: ^2.2.0
+  provider: ^6.0.0
+  cupertino_icons: ^1.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_linter:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+```
+
+================================================================================
+STEP 10: BUILD & RUN FLUTTER APP
+================================================================================
+
+Commands:
+
+1. Get Dependencies:
+   flutter pub get
+
+2. Build APK (Android):
+   flutter build apk --release
+
+3. Run on Simulator/Emulator:
+   flutter run
+
+4. Run on Device:
+   flutter run
+
+5. Build iOS (Mac only):
+   flutter build ios
+
+6. Build Web:
+   flutter build web
+
+================================================================================
+COMMON ERRORS & SOLUTIONS
+================================================================================
+
+Error: "Failed to connect to localhost:3001"
+
+Solution 1 (Android Emulator):
+  - Android emulator uses 10.0.2.2 instead of localhost
+  - In api_service.dart, change:
+    static const String baseUrl = 'http://10.0.2.2:3001';
+
+Solution 2 (Physical Device):
+  - Find your computer's IP address
+  - Windows: ipconfig (look for IPv4 Address)
+  - Mac/Linux: ifconfig
+  - Change baseUrl to: 'http://YOUR_IP:3001'
+  - Example: 'http://192.168.1.100:3001'
+
+Solution 3 (iOS Simulator):
+  - Add to Info.plist:
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Allow access to local network</string>
+    <key>NSBonjourServices</key>
+    <array>
+      <string>_http._tcp</string>
+    </array>
+
+Error: "CERTIFICATE_VERIFY_FAILED"
+
+Solution:
+  - This means HTTPS certificate issue (development only)
+  - Only use HTTP for localhost development
+  - For production, configure HTTPS certificates
+
+Error: "Token not working / 401 Unauthorized"
+
+Solution:
+  - Token expired (24 hours)
+  - Need to login again
+  - Or server was restarted
+  - Login endpoint: POST /auth/login
+
+Error: "SharedPreferences not initialized"
+
+Solution:
+  - Make sure to call ApiService.init() in main()
+  - This initializes SharedPreferences before app runs
+
+================================================================================
+CONNECTING FOR DIFFERENT ENVIRONMENTS
+================================================================================
+
+Development (Local Machine):
+
+Android Emulator:
+  baseUrl = 'http://10.0.2.2:3001'
+
+Android Device (Same WiFi):
+  1. Find PC IP: ipconfig
+  2. baseUrl = 'http://192.168.X.X:3001'
+
+iOS Simulator:
+  baseUrl = 'http://localhost:3001'
+
+iOS Device:
+  1. Find Mac IP: ifconfig
+  2. baseUrl = 'http://192.168.X.X:3001'
+
+Production:
+  baseUrl = 'https://yourdomain.com/api'
+  (Use HTTPS and proper domain)
+
+================================================================================
+TESTING API ENDPOINTS IN FLUTTER
+================================================================================
+
+Test Login in Flutter:
+
+```dart
+// In any screen
+ElevatedButton(
+  onPressed: () async {
+    final result = await ApiService.login('admin', 'admin123');
+    print('Result: $result');
+  },
+  child: const Text('Test Login'),
+)
+```
+
+Test Get Workers:
+
+```dart
+ElevatedButton(
+  onPressed: () async {
+    final result = await ApiService.getWorkers();
+    print('Workers: ${result['data']}');
+  },
+  child: const Text('Test Get Workers'),
+)
+```
+
+View Stored Token:
+
+```dart
+ElevatedButton(
+  onPressed: () async {
+    final token = await ApiService.getToken();
+    print('Token: $token');
+  },
+  child: const Text('Show Token'),
+)
+```
+
+================================================================================
+NEXT STEPS
+================================================================================
+
+1. Update baseUrl for your environment
+   - Android Emulator: 'http://10.0.2.2:3001'
+   - Device/Simulator: 'http://YOUR_IP:3001'
+
+2. Run flutter pub get
+
+3. Run flutter run (on emulator or device)
+
+4. Test login with admin/admin123
+
+5. Implement remaining screens (Permits, Attendance, Actions)
+
+6. Add form validation and error handling
+
+7. Add data persistence (cached data)
+
+8. Add offline support (optional)
+
+9. Test on both Android and iOS
+
+10. Build release APK/IPA for deployment
+
+================================================================================
+REFERENCE
+================================================================================
+
+Backend URL: http://localhost:3001
+Backend Port: 3001
+API Reference: See API_REFERENCE.txt
+Default User: admin / admin123
+
+Endpoints Available:
+- POST /auth/login
+- GET /dashboards/compliance
+- GET /workers
+- POST /workers
+- DELETE /workers/{id}
+- GET /incidents
+- POST /incidents
+- GET /permits
+- GET /attendance
+- POST /attendance/check-in
+- GET /actions
+
+All endpoints documented: See API_REFERENCE.txt
+
+================================================================================
+FLUTTER INTEGRATION COMPLETE ✅
+================================================================================
+
+Your Flutter app is now connected to the backend!
+
+Next: Test login, verify connection, implement remaining screens.
+
+Good luck! 🚀
+
+================================================================================

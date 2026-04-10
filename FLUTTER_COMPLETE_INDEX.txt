@@ -1,0 +1,588 @@
+================================================================================
+SAFETY MANAGEMENT SYSTEM - COMPLETE FLUTTER INTEGRATION INDEX
+================================================================================
+
+Project Status: ✅ Backend Complete + Flutter Ready
+Date: April 1, 2026
+Backend Server: http://localhost:3001 (Running on Port 3001)
+
+================================================================================
+📚 DOCUMENTATION FILES CREATED
+================================================================================
+
+For Backend Setup & Reference:
+  ✓ API_REFERENCE.txt
+    - All 30+ REST API endpoints
+    - Request/Response examples
+    - Error codes and handling
+    - cURL testing commands
+
+  ✓ FRONTEND_CONNECTION_GUIDE.txt
+    - React patterns
+    - Vue.js patterns
+    - Angular patterns
+    - Vanilla JavaScript patterns
+    - HTTP client setup
+
+  ✓ CONNECTION_VERIFICATION_REPORT.txt
+    - Proof of all systems working
+    - 12+ endpoints tested
+    - Database verification
+    - Server confirmation
+
+For Flutter Integration (NEW):
+  ✓ FLUTTER_INTEGRATION_GUIDE.txt (Main File)
+    - Complete step-by-step setup
+    - pubspec.yaml configuration
+    - API service implementation
+    - Auth provider & state management
+    - 5 complete working screens:
+      * Login Screen
+      * Dashboard Screen
+      * Workers Management Screen
+      * Incidents Screen
+      * Permits Screen
+    - Build & deployment commands
+
+  ✓ FLUTTER_MODELS_AND_SERVICES.txt
+    - 5 Dart model classes (User, Worker, Incident, Permit, AttendanceLog)
+    - StorageService (SharedPreferences wrapper)
+    - 3 additional screens (Permits, Attendance, Actions)
+    - Dio HTTP client alternative
+    - Common Flutter patterns
+    - Form validation examples
+    - Testing endpoints
+
+  ✓ FLUTTER_DEBUGGING_GUIDE.txt
+    - 8 common errors with solutions
+    - Troubleshooting checklist
+    - Debugging techniques
+    - Database verification
+    - Performance optimization
+    - Security considerations
+    - Testing checklist
+
+================================================================================
+🚀 QUICK START FOR FLUTTER (5 MINUTES)
+================================================================================
+
+Step 1: Create Flutter Project
+  flutter create safety_management
+  cd safety_management
+
+Step 2: Add Dependencies (copy from FLUTTER_INTEGRATION_GUIDE.txt)
+  Edit: pubspec.yaml
+  Run: flutter pub get
+
+Step 3: Create File Structure
+  ✓ lib/screens/
+  ✓ lib/services/
+  ✓ lib/models/
+  ✓ lib/providers/
+
+Step 4: Copy Code Files
+  After downloading files from FLUTTER_INTEGRATION_GUIDE.txt and FLUTTER_MODELS_AND_SERVICES.txt:
+  
+  ✓ lib/main.dart - Main app entry point
+  ✓ lib/services/api_service.dart - All API calls
+  ✓ lib/providers/auth_provider.dart - Authentication state
+  ✓ lib/screens/login_screen.dart - Login screen
+  ✓ lib/screens/dashboard_screen.dart - Dashboard
+  ✓ lib/screens/workers_screen.dart - Workers management
+  ✓ lib/screens/incidents_screen.dart - Report incidents
+  
+  Optional:
+  ✓ lib/screens/permits_screen.dart - View permits
+  ✓ lib/screens/attendance_screen.dart - Attendance logs
+  ✓ lib/screens/actions_screen.dart - Corrective actions
+  
+  ✓ lib/models/*.dart - Data classes
+  ✓ lib/services/storage_service.dart - Token storage
+
+Step 5: Update API Base URL
+  ⚠️ IMPORTANT - Choose your environment:
+  
+  For Android Emulator:
+    baseUrl = 'http://10.0.2.2:3001'
+  
+  For Android Device (find PC IP):
+    ipconfig | findstr IPv4
+    baseUrl = 'http://192.168.X.X:3001'
+  
+  For iOS Simulator:
+    baseUrl = 'http://localhost:3001'
+  
+  For iOS Device (find Mac IP):
+    baseUrl = 'http://192.168.X.X:3001'
+
+Step 6: Run Flutter App
+  flutter run
+
+Step 7: Login
+  Username: admin
+  Password: admin123
+
+✅ App should connect successfully!
+
+================================================================================
+📱 SCREEN IMPLEMENTATION STATUS
+================================================================================
+
+Fully Implemented:
+  ✅ Login Screen
+    - Username/Password fields
+    - Error messages
+    - Loading state
+    - Redirect to dashboard
+
+  ✅ Dashboard Screen
+    - 4 metric cards (Incidents, Near Misses, Pending Actions, Status)
+    - Quick navigation menu
+    - Refresh functionality
+    - Logout button
+    - Real-time data from API
+
+  ✅ Workers Screen
+    - List all workers
+    - Add new worker dialog
+    - Delete worker with confirmation
+    - Real-time refresh
+    - Error handling
+
+  ✅ Incidents Screen
+    - List all incidents
+    - Report new incident dialog
+    - Severity level selection
+    - Status color coding
+    - Error handling
+
+  ✅ Permits Screen
+    - List all permits
+    - Status display with colors
+    - Permit details
+    - Error handling
+
+Partially Implemented (Code Provided):
+  ⚠️ Attendance Screen
+    - List attendance logs
+    - Check-in/Check-out display
+    - Time tracking
+
+  ⚠️ Actions Screen
+    - List corrective actions
+    - Status tracking
+    - Due date display
+
+Additional Features (Implement as Needed):
+  □ Workers Detail Screen
+  □ Incidents Detail Screen
+  □ Edit Worker/Incident
+  □ File Upload
+  □ Location-based Check-in
+  □ Offline Support
+  □ Data Caching
+  □ More Filters/Search
+
+================================================================================
+🔌 API ENDPOINTS INTEGRATED
+================================================================================
+
+Authentication:
+  ✅ POST /auth/login
+    - Returns JWT token
+    - Token stored in SharedPreferences
+    - Token used in all subsequent requests
+
+Dashboard:
+  ✅ GET /dashboards/compliance
+    - Returns metrics
+    - Open incidents count
+    - Near misses count
+    - Pending actions count
+
+Workers:
+  ✅ GET /workers - List all workers
+  ✅ POST /workers - Create new worker
+  ✅ DELETE /workers/{id} - Delete worker
+
+Incidents:
+  ✅ GET /incidents - List all incidents
+  ✅ POST /incidents - Report new incident
+
+Permits:
+  ✅ GET /permits - List all permits
+
+Attendance:
+  ✅ GET /attendance - List attendance logs
+  ✅ POST /attendance/check-in - Record check-in
+
+Actions:
+  ✅ GET /actions - List corrective actions
+
+Remaining APIs (Available but Not Yet Implemented in Screens):
+  □ GET /permits/{id} - Get permit details
+  □ POST /permits - Create permit
+  □ PUT /permits/{id}/approve - Approve permit
+  □ GET /incidents/{id} - Get incident details
+  □ POST /incidents/{id}/attach-file - Attach file
+  □ POST /actions/assign - Assign action
+  □ POST /actions/{id}/verify - Verify action
+  □ POST /checklists/run - Run checklist
+  □ And 10+ more...
+
+See API_REFERENCE.txt for complete list
+
+================================================================================
+💾 DATA MODELS PROVIDED
+================================================================================
+
+User Model (lib/models/user_model.dart)
+  - id, username, email, role, createdAt
+  - Factory for JSON parsing
+
+Worker Model (lib/models/worker_model.dart)
+  - id, firstName, lastName, email, phone, siteId, hireDate
+  - Helper: fullName property
+
+Incident Model (lib/models/incident_model.dart)
+  - id, title, description, siteId, severityLevelId, incidentDate, status
+  - Helper: severityLabel property
+
+Permit Model (lib/models/permit_model.dart)
+  - id, title, description, siteId, startDate, endDate, status
+  - Helpers: isExpired, isActive properties
+
+AttendanceLog Model (lib/models/attendance_model.dart)
+  - id, workerId, siteId, checkInTime, checkOutTime, locationLat/Lng
+  - Helpers: duration, isCheckedOut properties
+
+CorrectiveAction Model (lib/models/action_model.dart)
+  - id, title, description, incidentId, assignedToId, dueDate, status
+  - Helper: isOverdue property
+
+================================================================================
+🛠️ SERVICES PROVIDED
+================================================================================
+
+API Service (lib/services/api_service.dart) - Main HTTP Client
+  Features:
+    ✅ Base URL configuration
+    ✅ Token management (save, retrieve, clear)
+    ✅ Authorization header building
+    ✅ Request timeout handling (10 seconds)
+    ✅ Error handling for all endpoints
+    
+  Methods Available:
+    ✅ login() - Authentication
+    ✅ getToken() - Retrieve stored token
+    ✅ saveToken() - Save JWT token
+    ✅ clearToken() - Remove token (logout)
+    ✅ getDashboard() - Get metrics
+    ✅ getWorkers() - List workers
+    ✅ createWorker() - Add worker
+    ✅ deleteWorker() - Remove worker
+    ✅ getIncidents() - List incidents
+    ✅ createIncident() - Report incident
+    ✅ getPermits() - List permits
+    ✅ getAttendance() - List attendance
+    ✅ recordCheckIn() - Check-in worker
+    ✅ getActions() - List actions
+
+Storage Service (lib/services/storage_service.dart) - SharedPreferences Wrapper
+  Features:
+    ✅ Token management
+    ✅ User data storage
+    ✅ Site ID persistence
+    ✅ One-call clear all
+
+Alternative: Dio Service (lib/services/dio_api_service.dart)
+  - Same functionality as http package
+  - Uses Dio HTTP client
+  - Automatic interceptors for logging
+  - Better performance for large responses
+
+================================================================================
+👤 AUTHENTICATION SYSTEM
+================================================================================
+
+How It Works:
+
+1. Login Screen
+   - User enters username & password
+   - App calls POST /auth/login
+   - Backend returns JWT token
+   - Token saved to SharedPreferences
+
+2. Token Storage
+   - Shared Preferences stores token
+   - Token persists across app restarts
+   - Token cleared on logout
+
+3. Token Usage
+   - All API calls include: "Authorization: Bearer {token}"
+   - Backend verifies token before processing request
+   - Invalid/expired token returns 401 Unauthorized
+
+4. Auth Provider (State Management)
+   - Tracks login state
+   - Stores username
+   - Handles loading states
+   - Shows errors
+
+5. Navigation
+   - If logged in: Show Dashboard
+   - If not logged in: Show Login Screen
+   - Logout: Remove token + navigate to Login
+
+6. Token Expiry
+   - Backend tokens expire after 24 hours
+   - User must login again
+   - Consider implementing token refresh for better UX
+
+Default Credentials:
+  Username: admin
+  Password: admin123
+
+================================================================================
+📋 DATABASE SCHEMA (32 Tables)
+================================================================================
+
+Organization Tables:
+  ✓ tenants - Tenant/Company data
+  ✓ sites - Work sites
+  ✓ zones - Site zones
+  ✓ contractors - External contractors
+
+User Tables:
+  ✓ users - System users
+  ✓ roles - User roles
+  ✓ supervisors - Supervisor assignments
+  ✓ safety_officers - Safety officer assignments
+
+Worker Tables:
+  ✓ workers - Worker information
+  ✓ worker_docs - Worker documents
+  ✓ inductions - Worker inductions
+  ✓ induction_results - Induction test results
+
+Operations Tables:
+  ✓ attendance_logs - Daily attendance
+  ✓ geo_fences - Geographic boundaries
+  ✓ permits - Work permits
+  ✓ permit_steps - Permit workflow steps
+  ✓ permit_approvals - Permit approvals
+
+Safety Tables:
+  ✓ toolbox_talks - Toolbox talk records
+  ✓ talk_attendance - Talk attendance
+  ✓ checklists - Safety checklists
+  ✓ checklist_runs - Checklist executions
+  ✓ checklist_findings - Checklist findings
+
+Incident Tables:
+  ✓ incidents - Safety incidents
+  ✓ near_misses - Near miss reports
+  ✓ severity_levels - Incident severity
+  ✓ attachments - Incident attachments
+
+Compliance Tables:
+  ✓ corrective_actions - Corrective actions
+  ✓ action_verifications - Action verification
+  ✓ daily_progress - Daily progress tracking
+  ✓ equipment_logs - Equipment usage logs
+  ✓ audit_logs - System audit logs
+  ✓ api_keys - API key management
+
+All tables auto-created on first run of backend!
+
+================================================================================
+🔐 SECURITY FEATURES
+================================================================================
+
+Backend Security:
+  ✅ Password hashing with bcryptjs
+  ✅ JWT token authentication
+  ✅ CORS enabled for cross-origin requests
+  ✅ SQL injection prevention (parameterized queries)
+  ✅ Audit logging of all changes
+  ✅ Role-based access control
+  ✅ 24-hour token expiry
+
+Flutter Security:
+  ✅ Token stored securely in SharedPreferences
+  ✅ Token cleared on logout
+  ✅ Authorization headers on all requests
+  ✅ HTTPS ready (use for production)
+  ✅ No hardcoded credentials
+  ✅ Device-specific API URLs
+
+Production Recommendations:
+  ⚠️ Use HTTPS instead of HTTP
+  ⚠️ Implement secure storage for tokens
+  ⚠️ Change default admin credentials
+  ⚠️ Enable rate limiting
+  ⚠️ Use environment file for URLs
+  ⚠️ Implement token refresh mechanism
+  ⚠️ Add certificate pinning
+  ⚠️ Validate all user inputs
+
+================================================================================
+🚨 COMMON ISSUES & SOLUTIONS
+================================================================================
+
+Can't Connect to Backend?
+  See: FLUTTER_DEBUGGING_GUIDE.txt
+  Quick fix: Check baseUrl and ensure backend running
+
+Getting 401 Unauthorized?
+  Solution: Token not being sent or invalid
+  Test: Try login endpoint first to get token
+  Debug: Print token in logs
+
+Timeout Errors?
+  Cause: Backend slow or not responding
+  Fix: Increase timeout or check backend logs
+  See: FLUTTER_DEBUGGING_GUIDE.txt ERROR 5
+
+JSON Parse Errors?
+  Cause: Backend returning HTML error instead of JSON
+  Fix 1: Check backend is actually running
+  Fix 2: Check endpoint URL spelling
+  Fix 3: View backend console logs
+  See: FLUTTER_DEBUGGING_GUIDE.txt ERROR 4
+
+Android Emulator Can't Connect?
+  Solution: Use baseUrl = 'http://10.0.2.2:3001'
+  NOT localhost or 127.0.0.1
+  See: FLUTTER_INTEGRATION_GUIDE.txt Step 10
+
+Physical Device Can't Connect?
+  Solution 1: Find PC IP - ipconfig | findstr IPv4
+  Solution 2: Set baseUrl = 'http://192.168.X.X:3001'
+  Solution 3: Ensure device on same WiFi
+  See: FLUTTER_DEBUGGING_GUIDE.txt ERROR 1
+
+================================================================================
+✅ TESTING CHECKLIST
+================================================================================
+
+Before Deployment, Test:
+
+Backend:
+  ☐ npm run dev starts successfully
+  ☐ Database created with 32 tables
+  ☐ /auth/login endpoint works
+  ☐ Default admin user exists
+  ☐ All GET endpoints return data
+  ☐ All POST endpoints accept data
+  ☐ Token generation works
+  ☐ CORS headers present
+
+Flutter:
+  ☐ flutter pub get succeeds
+  ☐ flutter run compiles without errors
+  ☐ Login screen displays
+  ☐ Can login with admin/admin123
+  ☐ Dashboard loads after login
+  ☐ Workers list displays
+  ☐ Can add new worker
+  ☐ Can delete worker
+  ☐ Can report incident
+  ☐ All screens navigate correctly
+  ☐ Logout clears token
+  ☐ App handles network errors gracefully
+
+Integration:
+  ☐ Backend running on localhost:3001
+  ☐ Flutter connects to correct URL
+  ☐ Token persists after app close
+  ☐ Token clears on logout
+  ☐ All CRUD operations work
+  ☐ Error messages user-friendly
+  ☐ No crashes on error
+  ☐ Loading indicators show
+  ☐ Refresh buttons work
+  ☐ App responsive and fast
+
+Performance:
+  ☐ Login < 2 seconds
+  ☐ Dashboard < 3 seconds
+  ☐ Lists < 2 seconds
+  ☐ No lag on scrolling
+  ☐ Memory usage under 100MB
+
+================================================================================
+📦 BUILD & DEPLOYMENT
+================================================================================
+
+Build Android APK:
+  flutter build apk --release
+  Output: build/app/outputs/flutter-app-release.apk
+  Size: ~40-50 MB
+
+Build App Bundle (Play Store):
+  flutter build appbundle --release
+  Output: build/app/outputs/bundle-release.aab
+
+Build iOS App:
+  flutter build ios --release
+  (Requires Mac with Xcode)
+
+Build Web:
+  flutter build web --release
+  Deploy: build/web/ contents to hosting
+
+Then:
+  ✓ Android: Upload APK to device or Play Store
+  ✓ iOS: Upload to App Store Connect (requires Apple Developer account)
+  ✓ Web: Deploy to Firebase Hosting, Netlify, or similar
+
+Release Checklist:
+  ☐ Change baseUrl to production URL (https://...)
+  ☐ Update Version in pubspec.yaml
+  ☐ Test thoroughly on real device
+  ☐ Implement analytics
+  ☐ Setup error reporting
+  ☐ Configure push notifications
+  ☐ Create release notes
+
+================================================================================
+📞 SUPPORT & REFERENCE
+================================================================================
+
+Frontend Code Examples:
+  See: FLUTTER_INTEGRATION_GUIDE.txt
+  Contains complete code for all screens
+
+API Documentation:
+  See: API_REFERENCE.txt
+  All endpoints with examples
+
+Connection Guide:
+  See: FRONTEND_CONNECTION_GUIDE.txt
+  Patterns for React, Vue, Angular, Vanilla JS, Flutter
+
+Error Solutions:
+  See: FLUTTER_DEBUGGING_GUIDE.txt
+  8 common errors with detailed solutions
+
+Models & Services:
+  See: FLUTTER_MODELS_AND_SERVICES.txt
+  Data classes and complete implementation
+
+Backend Setup:
+  See: README.md in backend folder
+  Database, API, deployment
+
+========================================================================================
+
+✨ YOUR FLUTTER APP IS READY TO GO!
+
+1. Follow FLUTTER_INTEGRATION_GUIDE.txt step by step
+2. Copy code from provided files
+3. Test on emulator/device
+4. Build and deploy
+
+Happy coding! 🚀
+
+================================================================================

@@ -1,0 +1,465 @@
+================================================================================
+SAFETY MANAGEMENT SYSTEM - COMPLETE API REFERENCE (Screen-wise)
+================================================================================
+Base URL: http://localhost:3001
+Authentication: Bearer Token (JWT)
+Default Credentials: admin / admin123
+================================================================================
+
+1. AUTHENTICATION SCREEN
+================================================================================
+Login
+  POST /auth/login
+  Body: { "username": "admin", "password": "admin123" }
+  Response: { "token": "...", "user": { "id": 2, "username": "admin", "email": "admin@safety.com" } }
+  Auth: None (public)
+
+================================================================================
+2. DASHBOARD / HOME SCREEN
+================================================================================
+Get Compliance Dashboard
+  GET /dashboards/compliance
+  Auth: Required (Bearer Token)
+  Response: { 
+    "openIncidents": 5,
+    "openNearMisses": 3,
+    "pendingActions": 8
+  }
+
+================================================================================
+3. WORKERS MANAGEMENT SCREEN
+================================================================================
+Create Worker
+  POST /workers
+  Auth: Required (Bearer Token)
+  Body: {
+    "first_name": "John",
+    "last_name": "Doe",
+    "email": "john@example.com",
+    "phone": "555-1234",
+    "contractor_id": 1,
+    "site_id": 1,
+    "hire_date": "2025-01-15"
+  }
+  Response: { "id": 1, "message": "Worker created successfully" }
+
+Get All Workers
+  GET /workers
+  Auth: Required (Bearer Token)
+  Response: [
+    { "id": 1, "first_name": "John", "last_name": "Doe", "email": "john@example.com", ... },
+    { "id": 2, "first_name": "Jane", "last_name": "Smith", "email": "jane@example.com", ... }
+  ]
+
+Get Worker by ID
+  GET /workers/{id}
+  Auth: Required (Bearer Token)
+  Param: id = 1
+  Response: { "id": 1, "first_name": "John", "last_name": "Doe", ... }
+
+Update Worker
+  PUT /workers/{id}
+  Auth: Required (Bearer Token)
+  Param: id = 1
+  Body: {
+    "first_name": "John",
+    "last_name": "Doe",
+    "email": "john.doe@example.com",
+    "phone": "555-5678",
+    "contractor_id": 1,
+    "site_id": 1,
+    "hire_date": "2025-01-15"
+  }
+  Response: { "message": "Worker updated successfully" }
+
+Delete Worker
+  DELETE /workers/{id}
+  Auth: Required (Bearer Token)
+  Param: id = 1
+  Response: { "message": "Worker deleted successfully" }
+
+================================================================================
+4. ATTENDANCE / CHECK-IN SCREEN
+================================================================================
+Record Check-In
+  POST /attendance/check-in
+  Auth: Required (Bearer Token)
+  Body: {
+    "worker_id": 1,
+    "site_id": 1,
+    "location_lat": 40.7128,
+    "location_lng": -74.0060
+  }
+  Response: { "id": 1, "message": "Check-in recorded successfully" }
+
+Get All Attendance Logs
+  GET /attendance
+  Auth: Required (Bearer Token)
+  Response: [
+    { "id": 1, "worker_id": 1, "site_id": 1, "check_in_time": "2025-03-25 08:00:00", ... },
+    { "id": 2, "worker_id": 2, "site_id": 1, "check_in_time": "2025-03-25 08:15:00", ... }
+  ]
+
+================================================================================
+5. INDUCTIONS SCREEN
+================================================================================
+Start New Induction
+  POST /inductions/start
+  Auth: Required (Bearer Token)
+  Body: {
+    "title": "Safety Orientation",
+    "description": "Initial safety training program",
+    "site_id": 1
+  }
+  Response: { "id": 1, "message": "Induction created successfully" }
+
+Submit Induction Result
+  POST /inductions/{id}/submit
+  Auth: Required (Bearer Token)
+  Param: id = 1
+  Body: {
+    "worker_id": 1,
+    "score": 85.5,
+    "passed": true
+  }
+  Response: { "id": 1, "message": "Induction result submitted successfully" }
+
+================================================================================
+6. PERMITS SCREEN
+================================================================================
+Create New Permit
+  POST /permits
+  Auth: Required (Bearer Token)
+  Body: {
+    "title": "Hot Work Permit",
+    "description": "Welding work in Zone A",
+    "site_id": 1,
+    "zone_id": 2,
+    "start_date": "2025-03-25 08:00:00",
+    "end_date": "2025-03-25 17:00:00"
+  }
+  Response: { "id": 1, "message": "Permit created successfully" }
+
+Get All Permits
+  GET /permits
+  Auth: Required (Bearer Token)
+  Response: [
+    { "id": 1, "title": "Hot Work Permit", "status": "pending", ... },
+    { "id": 2, "title": "Confined Space Permit", "status": "approved", ... }
+  ]
+
+Approve Permit
+  POST /permits/{id}/approve
+  Auth: Required (Bearer Token)
+  Param: id = 1
+  Body: {
+    "comments": "Approved for safe work"
+  }
+  Response: { "message": "Permit approved successfully" }
+
+Close Permit
+  POST /permits/{id}/close
+  Auth: Required (Bearer Token)
+  Param: id = 1
+  Response: { "message": "Permit closed successfully" }
+
+================================================================================
+7. INCIDENTS SCREEN
+================================================================================
+Report New Incident
+  POST /incidents
+  Auth: Required (Bearer Token)
+  Body: {
+    "title": "Workplace Accident",
+    "description": "Minor cut on left hand",
+    "site_id": 1,
+    "zone_id": 2,
+    "severity_level_id": 2,
+    "incident_date": "2025-03-25 14:30:00"
+  }
+  Response: { "id": 1, "message": "Incident reported successfully" }
+
+Get All Incidents
+  GET /incidents
+  Auth: Required (Bearer Token)
+  Response: [
+    { "id": 1, "title": "Workplace Accident", "status": "open", ... },
+    { "id": 2, "title": "Near Miss", "status": "investigating", ... }
+  ]
+
+================================================================================
+8. CORRECTIVE ACTIONS SCREEN
+================================================================================
+Assign Corrective Action
+  POST /actions/assign
+  Auth: Required (Bearer Token)
+  Body: {
+    "incident_id": 1,
+    "near_miss_id": null,
+    "checklist_finding_id": null,
+    "title": "Review safety procedures",
+    "description": "Update handling procedures to prevent similar incidents",
+    "assigned_to": 3,
+    "due_date": "2025-04-01"
+  }
+  Response: { "id": 1, "message": "Corrective action assigned successfully" }
+
+Get All Corrective Actions
+  GET /actions
+  Auth: Required (Bearer Token)
+  Response: [
+    { "id": 1, "title": "Review safety procedures", "status": "open", ... },
+    { "id": 2, "title": "Conduct training", "status": "in_progress", ... }
+  ]
+
+Verify Corrective Action
+  POST /actions/{id}/verify
+  Auth: Required (Bearer Token)
+  Param: id = 1
+  Body: {
+    "verification_notes": "Action completed and verified on site"
+  }
+  Response: { "message": "Corrective action verified successfully" }
+
+================================================================================
+9. CHECKLISTS SCREEN
+================================================================================
+Run Checklist
+  POST /checklists/run
+  Auth: Required (Bearer Token)
+  Body: {
+    "checklist_id": 1,
+    "site_id": 1,
+    "zone_id": 2
+  }
+  Response: { "id": 1, "message": "Checklist run started successfully" }
+
+Get All Checklists
+  GET /checklists
+  Auth: Required (Bearer Token)
+  Response: [
+    { "id": 1, "title": "Daily Safety Checklist", ... },
+    { "id": 2, "title": "Equipment Inspection", ... }
+  ]
+
+================================================================================
+10. PROGRESS TRACKING SCREEN
+================================================================================
+Record Daily Progress
+  POST /progress/daily
+  Auth: Required (Bearer Token)
+  Body: {
+    "site_id": 1,
+    "date": "2025-03-25",
+    "progress_summary": "Completed foundation work on Building A",
+    "safety_incidents": 0,
+    "workers_present": 25
+  }
+  Response: { "id": 1, "message": "Daily progress recorded successfully" }
+
+================================================================================
+11. REPORTS SCREEN
+================================================================================
+Get Safety Report
+  GET /reports/safety?start_date=2025-03-01&end_date=2025-03-31
+  Auth: Required (Bearer Token)
+  Query Params:
+    - start_date: 2025-03-01 (format: YYYY-MM-DD)
+    - end_date: 2025-03-31 (format: YYYY-MM-DD)
+  Response: {
+    "incidents": [
+      { "id": 1, "title": "Incident 1", "incident_date": "2025-03-15", ... },
+      { "id": 2, "title": "Incident 2", "incident_date": "2025-03-20", ... }
+    ],
+    "nearMisses": [
+      { "id": 1, "title": "Near Miss 1", "incident_date": "2025-03-10", ... }
+    ]
+  }
+
+================================================================================
+12. FILE MANAGEMENT SCREEN
+================================================================================
+Upload File/Document
+  POST /files/upload
+  Auth: Required (Bearer Token)
+  Form Data:
+    - file: <binary file>
+    - entity_type: "incident" | "worker" | "permit" | etc.
+    - entity_id: 1
+  Response: { "id": 1, "message": "File uploaded successfully", "filePath": "uploads/123456.pdf" }
+
+Get All Files
+  GET /files
+  Auth: Required (Bearer Token)
+  Response: [
+    { "id": 1, "file_name": "safety_doc.pdf", "entity_type": "incident", "entity_id": 1, ... },
+    { "id": 2, "file_name": "training.docx", "entity_type": "worker", "entity_id": 2, ... }
+  ]
+
+================================================================================
+13. API KEYS MANAGEMENT SCREEN
+================================================================================
+Create API Key
+  POST /apikeys
+  Auth: Required (Bearer Token)
+  Body: {
+    "name": "mobile-app-key",
+    "permissions": ["read", "write"]
+  }
+  Response: {
+    "id": 1,
+    "apiKey": "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6",
+    "name": "mobile-app-key",
+    "permissions": ["read", "write"]
+  }
+
+================================================================================
+STANDARD ERROR RESPONSES
+================================================================================
+
+401 Unauthorized
+  Response: { "error": "Access token required" }
+  or
+  Response: { "error": "Invalid token" }
+
+404 Not Found
+  Response: { "error": "Worker not found" }
+  or
+  Response: { "error": "Incident not found" }
+
+400 Bad Request
+  Response: { "error": "API key name required" }
+
+500 Server Error
+  Response: { "error": "<error message>" }
+
+================================================================================
+AUTHENTICATION HEADERS
+================================================================================
+
+All protected endpoints require:
+  Authorization: Bearer <jwt_token>
+
+Example:
+  GET /workers
+  Headers: {
+    "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "Content-Type": "application/json"
+  }
+
+================================================================================
+DATA TYPES & FORMATS
+================================================================================
+
+Date Format: YYYY-MM-DD (e.g., 2025-03-25)
+DateTime Format: YYYY-MM-DD HH:MM:SS (e.g., 2025-03-25 14:30:00)
+or ISO 8601: 2025-03-25T14:30:00Z
+
+Status Enums:
+  Incidents: open, investigating, resolved, closed
+  Permits: pending, approved, rejected, closed
+  Corrective Actions: open, in_progress, completed, overdue
+  Checklist Runs: in_progress, completed, cancelled
+
+Severity Levels:
+  IDs: 1=Low, 2=Medium, 3=High, 4=Critical
+
+================================================================================
+EXAMPLE WORKFLOW: REPORT INCIDENT & ASSIGN ACTION
+================================================================================
+
+1. User logs in
+   POST /auth/login
+   Get: token
+
+2. User views dashboard
+   GET /dashboards/compliance
+   See: open incidents, near misses, pending actions
+
+3. User reports incident
+   POST /incidents
+   Body: { title, description, site_id, severity_level_id, ... }
+   Get: incident_id
+
+4. User assigns corrective action to incident
+   POST /actions/assign
+   Body: { incident_id: <id>, title, description, assigned_to, due_date }
+   Get: action_id
+
+5. User verifies action completed
+   POST /actions/{id}/verify
+   Body: { verification_notes: "..." }
+   Get: success message
+
+6. User downloads safety report
+   GET /reports/safety?start_date=...&end_date=...
+   Get: list of incidents and near misses
+
+================================================================================
+SWAGGER DOCUMENTATION
+================================================================================
+
+Access interactive API docs:
+  URL: http://localhost:3001/api-docs
+
+Features:
+  - Try out all endpoints directly in browser
+  - View request/response schemas
+  - Test with real data
+  - Generate API client code
+
+================================================================================
+TESTING CHECKLIST
+================================================================================
+
+[ ] Login & get token
+[ ] View dashboard metrics
+[ ] Create worker
+[ ] List all workers
+[ ] Update worker
+[ ] Delete worker
+[ ] Record check-in
+[ ] View attendance logs
+[ ] Start induction
+[ ] Submit induction result
+[ ] Create permit
+[ ] Approve permit
+[ ] Close permit
+[ ] Report incident
+[ ] Assign corrective action
+[ ] Verify action
+[ ] Run checklist
+[ ] Record daily progress
+[ ] Generate safety report
+[ ] Upload file
+[ ] Create API key
+[ ] View all files/permits/incidents/actions
+
+================================================================================
+QUICK REFERENCE - cURL EXAMPLES
+================================================================================
+
+1. Login
+curl -X POST http://localhost:3001/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'
+
+2. Get Workers (replace TOKEN with actual token)
+curl -X GET http://localhost:3001/workers \
+  -H "Authorization: Bearer TOKEN"
+
+3. Create Worker
+curl -X POST http://localhost:3001/workers \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"first_name":"John","last_name":"Doe","email":"john@example.com"}'
+
+4. Report Incident
+curl -X POST http://localhost:3001/incidents \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Incident","description":"Description","site_id":1,"severity_level_id":2}'
+
+================================================================================
+END OF API REFERENCE
+================================================================================

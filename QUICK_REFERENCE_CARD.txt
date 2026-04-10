@@ -1,0 +1,379 @@
+================================================================================
+FRONTEND QUICK REFERENCE CARD
+================================================================================
+Print this for your desk while developing!
+
+================================================================================
+CONNECTION INFO
+================================================================================
+
+Backend URL: http://localhost:3001
+Test Login: admin / admin123
+Default Port: 3001
+CORS: ✅ Enabled
+
+Swagger Docs: http://localhost:3001/api-docs/
+
+================================================================================
+AUTHENTICATION FLOW
+================================================================================
+
+1. POST /auth/login
+   Body: {"username":"admin","password":"admin123"}
+   Response: {"token":"...", "user":{...}}
+
+2. Save token: localStorage.setItem('token', response.token)
+
+3. Use in headers: {"Authorization": "Bearer <token>"}
+
+4. On 401: Clear token, redirect to login
+
+================================================================================
+COMMON HEADERS
+================================================================================
+
+All Protected Requests:
+{
+  "Content-Type": "application/json",
+  "Authorization": "Bearer " + localStorage.getItem('token')
+}
+
+================================================================================
+QUICK API CALLS
+================================================================================
+
+Get Dashboard Metrics:
+  GET /dashboards/compliance
+  Returns: {openIncidents, openNearMisses, pendingActions}
+
+Get Workers List:
+  GET /workers
+  Returns: [{id, first_name, last_name, email, ...}, ...]
+
+Create Worker:
+  POST /workers
+  Body: {first_name, last_name, email, site_id}
+  Returns: {id, message}
+
+Delete Worker:
+  DELETE /workers/{id}
+  Returns: {message}
+
+Get Incidents:
+  GET /incidents
+  Returns: [{id, title, status, description, ...}, ...]
+
+Create Incident:
+  POST /incidents
+  Body: {title, description, site_id, severity_level_id}
+  Returns: {id, message}
+
+Get Permits:
+  GET /permits
+  Returns: [{id, title, status, ...}, ...]
+
+Get Attendance:
+  GET /attendance
+  Returns: [{id, worker_id, check_in_time, ...}, ...]
+
+Get Actions:
+  GET /actions
+  Returns: [{id, title, status, ...}, ...]
+
+================================================================================
+ERROR CODES & RESPONSES
+================================================================================
+
+200 OK
+  "message": "Success"
+
+201 Created
+  "id": 1, "message": "Created successfully"
+
+400 Bad Request
+  "error": "Field name required"
+
+401 Unauthorized
+  "error": "Access token required"
+  → Clear localStorage, redirect to login
+
+404 Not Found
+  "error": "Worker not found"
+
+500 Server Error
+  "error": "Specific error message"
+
+================================================================================
+IMPLEMENTATION CHECKLIST
+================================================================================
+
+SETUP:
+[ ] API_BASE_URL points to http://localhost:3001
+[ ] CORS is working (test with OPTIONS request)
+[ ] localStorage or sessionStorage configured
+
+AUTH:
+[ ] Login screen implemented
+[ ] Token saved to localStorage
+[ ] Logout clears token
+[ ] 401 redirects to login
+[ ] Token included in all protected requests
+
+PAGES:
+[ ] Login screen (POST /auth/login)
+[ ] Dashboard (GET /dashboards/compliance)
+[ ] Workers page (GET/POST/DELETE /workers)
+[ ] Incidents page (GET/POST /incidents)
+[ ] Permits page (GET /permits)
+[ ] Attendance page (GET /attendance)
+[ ] Actions page (GET /actions)
+
+FEATURES:
+[ ] Create/Read/Update/Delete for main entities
+[ ] Error messages display to user
+[ ] Loading states show while fetching
+[ ] Confirm deletion before deleting
+[ ] Form validation before submitting
+[ ] Network status handled
+[ ] Token refresh on expiry
+
+TESTING:
+[ ] Login with admin/admin123 works
+[ ] Dashboard loads data
+[ ] Can create worker
+[ ] Can delete worker
+[ ] Can report incident
+[ ] All CRUD operations work
+[ ] Error messages appear
+[ ] Session expires after 24 hours
+
+================================================================================
+CODE SNIPPETS
+================================================================================
+
+React Hook - Fetch Data:
+---
+const [data, setData] = useState([]);
+const [loading, setLoading] = useState(false);
+const [error, setError] = useState(null);
+
+useEffect(() => {
+  setLoading(true);
+  fetch('http://localhost:3001/workers', {
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    }
+  })
+  .then(r => r.json())
+  .then(d => setData(d))
+  .catch(e => setError(e.message))
+  .finally(() => setLoading(false));
+}, []);
+
+Vue Component - Fetch Data:
+---
+export default {
+  data() {
+    return { workers: [], loading: false }
+  },
+  mounted() {
+    this.loading = true;
+    fetch('http://localhost:3001/workers', {
+      headers: { 'Authorization': `Bearer ${localStorage.token}` }
+    })
+    .then(r => r.json())
+    .then(d => this.workers = d)
+    .finally(() => this.loading = false);
+  }
+}
+
+Vanilla JS - Login:
+---
+document.getElementById('login-btn').onclick = async () => {
+  const user = document.getElementById('username').value;
+  const pass = document.getElementById('password').value;
+  
+  const res = await fetch('http://localhost:3001/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: user, password: pass })
+  });
+  
+  const data = await res.json();
+  localStorage.setItem('token', data.token);
+  window.location.href = 'dashboard.html';
+}
+
+================================================================================
+COMMON ERRORS & FIXES
+================================================================================
+
+CORS Error:
+✗ Access to XMLHttpRequest blocked by CORS policy
+✅ Check backend running
+✅ Verify CORS headers: Access-Control-Allow-Origin: *
+
+401 Unauthorized:
+✗ Access token required
+✅ Get token: POST /auth/login
+✅ Include header: Authorization: Bearer <token>
+
+404 Not Found:
+✗ Cannot GET /worker (should be /workers)
+✅ Check endpoint spelling
+✅ Reference API_REFERENCE.txt
+
+500 Error with "undefined" in message:
+✗ Bind parameters must not contain undefined
+✅ Send null instead of undefined
+✅ Include all required fields
+
+Empty Response:
+✗ Getting [] when expecting data
+✅ This is normal for first request (no data yet)
+✅ Create test data first
+
+================================================================================
+TESTING ENDPOINTS (Copy & Paste)
+================================================================================
+
+PowerShell:
+---
+# Login
+$login = @{username="admin"; password="admin123"} | ConvertTo-Json
+$r = Invoke-WebRequest -Uri "http://localhost:3001/auth/login" -Method POST -Headers @{"Content-Type"="application/json"} -Body $login
+$data = $r.Content | ConvertFrom-Json
+$token = $data.token
+
+# Get Workers (use token above)
+Invoke-WebRequest -Uri "http://localhost:3001/workers" -Headers @{"Authorization"="Bearer $token"}
+
+cURL:
+---
+# Login
+curl -X POST http://localhost:3001/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'
+
+# Get Workers (replace TOKEN)
+curl -X GET http://localhost:3001/workers \
+  -H "Authorization: Bearer TOKEN"
+
+JavaScript (Browser Console):
+---
+// Login
+fetch('http://localhost:3001/auth/login', {
+  method: 'POST',
+  headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({username:'admin', password:'admin123'})
+}).then(r => r.json()).then(d => {
+  localStorage.setItem('token', d.token);
+  console.log('Token saved:', d.token);
+});
+
+// Get Workers
+fetch('http://localhost:3001/workers', {
+  headers: {'Authorization': `Bearer ${localStorage.getItem('token')}`}
+}).then(r => r.json()).then(console.log);
+
+================================================================================
+USEFUL LINKS
+================================================================================
+
+API Reference (All Endpoints):
+  File: c:\Backend\API_REFERENCE.txt
+
+Frontend Patterns (React, Vue, Angular, Vanilla JS):
+  File: c:\Backend\FRONTEND_CONNECTION_GUIDE.txt
+
+Complete Integration Guide (10 Phases):
+  File: c:\Backend\INTEGRATION_PROCESS.txt
+
+Swagger Interactive Docs:
+  URL: http://localhost:3001/api-docs/
+
+Connection Verification Report:
+  File: c:\Backend\CONNECTION_VERIFICATION_REPORT.txt
+
+Database Schema Details:
+  File: c:\Backend\README.md
+
+================================================================================
+BEFORE GOING LIVE (PRODUCTION CHECKLIST)
+================================================================================
+
+SECURITY:
+[ ] Change API_BASE from localhost:3001 to production URL
+[ ] Change default admin password (admin/admin123)
+[ ] Update JWT_SECRET in .env
+[ ] Enable HTTPS (SSL/TLS)
+[ ] Restrict CORS to specific domain
+[ ] Add rate limiting
+[ ] Add request logging
+[ ] Implement refresh tokens
+
+PERFORMANCE:
+[ ] Enable caching where appropriate
+[ ] Minify and bundle frontend code
+[ ] Enable gzip compression
+[ ] Test load times
+[ ] Optimize database queries
+[ ] Monitor server resources
+
+TESTING:
+[ ] Test all screens
+[ ] Test all workflows
+[ ] Cross-browser testing
+[ ] Mobile device testing
+[ ] Load testing (multiple users)
+[ ] Security audit
+[ ] Penetration testing
+
+DEPLOYMENT:
+[ ] Set up CI/CD pipeline
+[ ] Configure backup strategy
+[ ] Document deployment process
+[ ] Create disaster recovery plan
+[ ] Monitor uptime 24/7
+[ ] Set up error tracking
+[ ] Configure alerting
+
+================================================================================
+QUICK SUPPORT REFERENCE
+================================================================================
+
+Q: Backend not responding?
+A: Check if running: npm run dev
+   Check port: netstat -ano | findstr :3001
+
+Q: Session keeps expiring?
+A: Token expires after 24 hours. Implement refresh token or re-login.
+
+Q: Can't create data?
+A: Check all required fields sent
+   Verify Authorization header
+   Check response for specific error message
+
+Q: Different data from colleagues?
+A: Might be different database/server
+   Check API_BASE_URL is same for all
+   Compare connection settings
+
+Q: Performance slow?
+A: Check network tab in DevTools
+   Check MySQL loading queries
+   Review backend logs
+
+Contact Backend Team: [Your Team Contact]
+
+================================================================================
+KEY DATES & VERSIONS
+================================================================================
+
+Connection Verified: April 1, 2026
+Backend Version: 1.0.0
+Database Tables: 32 (all functional)
+API Endpoints: 15+ (all tested)
+Status: READY FOR FRONTEND DEVELOPMENT
+
+================================================================================

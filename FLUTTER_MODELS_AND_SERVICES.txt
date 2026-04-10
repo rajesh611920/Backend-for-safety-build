@@ -1,0 +1,1118 @@
+================================================================================
+FLUTTER MODELS - DART DATA STRUCTURES
+================================================================================
+
+File: lib/models/user_model.dart
+
+```dart
+class User {
+  final int id;
+  final String username;
+  final String email;
+  final String role;
+  final DateTime createdAt;
+  
+  User({
+    required this.id,
+    required this.username,
+    required this.email,
+    required this.role,
+    required this.createdAt,
+  });
+  
+  factory User.fromJson(Map<String, dynamic> json) {
+    return User(
+      id: json['id'],
+      username: json['username'],
+      email: json['email'],
+      role: json['role'],
+      createdAt: DateTime.parse(json['created_at']),
+    );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'username': username,
+      'email': email,
+      'role': role,
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+}
+```
+
+File: lib/models/worker_model.dart
+
+```dart
+class Worker {
+  final int id;
+  final String firstName;
+  final String lastName;
+  final String email;
+  final String phone;
+  final int siteId;
+  final DateTime hireDate;
+  final DateTime createdAt;
+  
+  Worker({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    required this.email,
+    required this.phone,
+    required this.siteId,
+    required this.hireDate,
+    required this.createdAt,
+  });
+  
+  String get fullName => '$firstName $lastName';
+  
+  factory Worker.fromJson(Map<String, dynamic> json) {
+    return Worker(
+      id: json['id'],
+      firstName: json['first_name'],
+      lastName: json['last_name'],
+      email: json['email'],
+      phone: json['phone'],
+      siteId: json['site_id'],
+      hireDate: DateTime.parse(json['hire_date']),
+      createdAt: DateTime.parse(json['created_at']),
+    );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'first_name': firstName,
+      'last_name': lastName,
+      'email': email,
+      'phone': phone,
+      'site_id': siteId,
+      'hire_date': hireDate.toIso8601String(),
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+}
+```
+
+File: lib/models/incident_model.dart
+
+```dart
+class Incident {
+  final int id;
+  final String title;
+  final String description;
+  final int siteId;
+  final int severityLevelId;
+  final DateTime incidentDate;
+  final String status;
+  final DateTime createdAt;
+  
+  Incident({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.siteId,
+    required this.severityLevelId,
+    required this.incidentDate,
+    required this.status,
+    required this.createdAt,
+  });
+  
+  String get severityLabel {
+    switch (severityLevelId) {
+      case 1:
+        return 'Low';
+      case 2:
+        return 'Medium';
+      case 3:
+        return 'High';
+      case 4:
+        return 'Critical';
+      default:
+        return 'Unknown';
+    }
+  }
+  
+  factory Incident.fromJson(Map<String, dynamic> json) {
+    return Incident(
+      id: json['id'],
+      title: json['title'],
+      description: json['description'],
+      siteId: json['site_id'],
+      severityLevelId: json['severity_level_id'],
+      incidentDate: DateTime.parse(json['incident_date']),
+      status: json['status'],
+      createdAt: DateTime.parse(json['created_at']),
+    );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'site_id': siteId,
+      'severity_level_id': severityLevelId,
+      'incident_date': incidentDate.toIso8601String(),
+      'status': status,
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+}
+```
+
+File: lib/models/permit_model.dart
+
+```dart
+class Permit {
+  final int id;
+  final String title;
+  final String description;
+  final int siteId;
+  final DateTime startDate;
+  final DateTime endDate;
+  final String status;
+  final DateTime createdAt;
+  
+  Permit({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.siteId,
+    required this.startDate,
+    required this.endDate,
+    required this.status,
+    required this.createdAt,
+  });
+  
+  bool get isExpired => endDate.isBefore(DateTime.now());
+  
+  bool get isActive {
+    final now = DateTime.now();
+    return !isExpired && startDate.isBefore(now);
+  }
+  
+  factory Permit.fromJson(Map<String, dynamic> json) {
+    return Permit(
+      id: json['id'],
+      title: json['title'],
+      description: json['description'],
+      siteId: json['site_id'],
+      startDate: DateTime.parse(json['start_date']),
+      endDate: DateTime.parse(json['end_date']),
+      status: json['status'],
+      createdAt: DateTime.parse(json['created_at']),
+    );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'site_id': siteId,
+      'start_date': startDate.toIso8601String(),
+      'end_date': endDate.toIso8601String(),
+      'status': status,
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+}
+```
+
+File: lib/models/attendance_model.dart
+
+```dart
+class AttendanceLog {
+  final int id;
+  final int workerId;
+  final int siteId;
+  final DateTime checkInTime;
+  final DateTime? checkOutTime;
+  final double locationLat;
+  final double locationLng;
+  
+  AttendanceLog({
+    required this.id,
+    required this.workerId,
+    required this.siteId,
+    required this.checkInTime,
+    this.checkOutTime,
+    required this.locationLat,
+    required this.locationLng,
+  });
+  
+  Duration? get duration {
+    if (checkOutTime != null) {
+      return checkOutTime!.difference(checkInTime);
+    }
+    return null;
+  }
+  
+  bool get isCheckedOut => checkOutTime != null;
+  
+  factory AttendanceLog.fromJson(Map<String, dynamic> json) {
+    return AttendanceLog(
+      id: json['id'],
+      workerId: json['worker_id'],
+      siteId: json['site_id'],
+      checkInTime: DateTime.parse(json['check_in_time']),
+      checkOutTime: json['check_out_time'] != null
+          ? DateTime.parse(json['check_out_time'])
+          : null,
+      locationLat: (json['location_lat'] as num).toDouble(),
+      locationLng: (json['location_lng'] as num).toDouble(),
+    );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'worker_id': workerId,
+      'site_id': siteId,
+      'check_in_time': checkInTime.toIso8601String(),
+      'check_out_time': checkOutTime?.toIso8601String(),
+      'location_lat': locationLat,
+      'location_lng': locationLng,
+    };
+  }
+}
+```
+
+File: lib/models/action_model.dart
+
+```dart
+class CorrectiveAction {
+  final int id;
+  final String title;
+  final String description;
+  final int incidentId;
+  final int assignedToId;
+  final DateTime dueDate;
+  final String status;
+  final DateTime createdAt;
+  
+  CorrectiveAction({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.incidentId,
+    required this.assignedToId,
+    required this.dueDate,
+    required this.status,
+    required this.createdAt,
+  });
+  
+  bool get isOverdue {
+    return DateTime.now().isAfter(dueDate) && status != 'verified';
+  }
+  
+  factory CorrectiveAction.fromJson(Map<String, dynamic> json) {
+    return CorrectiveAction(
+      id: json['id'],
+      title: json['title'],
+      description: json['description'],
+      incidentId: json['incident_id'],
+      assignedToId: json['assigned_to_id'],
+      dueDate: DateTime.parse(json['due_date']),
+      status: json['status'],
+      createdAt: DateTime.parse(json['created_at']),
+    );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'incident_id': incidentId,
+      'assigned_to_id': assignedToId,
+      'due_date': dueDate.toIso8601String(),
+      'status': status,
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+}
+```
+
+================================================================================
+FLUTTER STORAGE SERVICE - TOKEN MANAGEMENT
+================================================================================
+
+File: lib/services/storage_service.dart
+
+```dart
+import 'package:shared_preferences/shared_preferences.dart';
+
+class StorageService {
+  static late SharedPreferences _prefs;
+  
+  // Keys
+  static const String _tokenKey = 'auth_token';
+  static const String _userKey = 'user_data';
+  static const String _siteIdKey = 'selected_site_id';
+  static const String _loggedInUserKey = 'logged_in_user';
+  
+  // Initialize
+  static Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+  }
+  
+  // Token Management
+  static Future<void> saveToken(String token) async {
+    await _prefs.setString(_tokenKey, token);
+  }
+  
+  static String? getToken() {
+    return _prefs.getString(_tokenKey);
+  }
+  
+  static Future<void> clearToken() async {
+    await _prefs.remove(_tokenKey);
+  }
+  
+  static bool isTokenValid() {
+    final token = getToken();
+    return token != null && token.isNotEmpty;
+  }
+  
+  // User Data
+  static Future<void> saveUser(String userData) async {
+    await _prefs.setString(_userKey, userData);
+  }
+  
+  static String? getUser() {
+    return _prefs.getString(_userKey);
+  }
+  
+  static Future<void> clearUser() async {
+    await _prefs.remove(_userKey);
+  }
+  
+  // Site ID
+  static Future<void> saveSiteId(int siteId) async {
+    await _prefs.setInt(_siteIdKey, siteId);
+  }
+  
+  static int? getSiteId() {
+    return _prefs.getInt(_siteIdKey);
+  }
+  
+  // Logged In User
+  static Future<void> saveLoggedInUser(String username) async {
+    await _prefs.setString(_loggedInUserKey, username);
+  }
+  
+  static String? getLoggedInUser() {
+    return _prefs.getString(_loggedInUserKey);
+  }
+  
+  // Clear All
+  static Future<void> clearAll() async {
+    await _prefs.clear();
+  }
+}
+```
+
+================================================================================
+FLUTTER PERMITS SCREEN
+================================================================================
+
+File: lib/screens/permits_screen.dart
+
+```dart
+import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
+class PermitsScreen extends StatefulWidget {
+  const PermitsScreen({Key? key}) : super(key: key);
+  
+  @override
+  State<PermitsScreen> createState() => _PermitsScreenState();
+}
+
+class _PermitsScreenState extends State<PermitsScreen> {
+  late Future<Map<String, dynamic>> _permitsFuture;
+  
+  @override
+  void initState() {
+    super.initState();
+    _permitsFuture = ApiService.getPermits();
+  }
+  
+  void _refreshPermits() {
+    setState(() {
+      _permitsFuture = ApiService.getPermits();
+    });
+  }
+  
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'active':
+        return Colors.green;
+      case 'pending':
+        return Colors.orange;
+      case 'closed':
+        return Colors.grey;
+      case 'expired':
+        return Colors.red;
+      default:
+        return Colors.blue;
+    }
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Permits'),
+        backgroundColor: Colors.blue,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshPermits,
+          ),
+        ],
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _permitsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          if (!snapshot.data?['success'] ?? false) {
+            return Center(
+              child: Text('Error: ${snapshot.data?['error']}'),
+            );
+          }
+          
+          final permits = snapshot.data!['data'] as List;
+          
+          return permits.isEmpty
+              ? const Center(
+                  child: Text('No permits found'),
+                )
+              : ListView.builder(
+                  itemCount: permits.length,
+                  itemBuilder: (context, index) {
+                    final permit = permits[index];
+                    final status = permit['status'] ?? 'unknown';
+                    
+                    return Card(
+                      margin: const EdgeInsets.all(8),
+                      child: ListTile(
+                        leading: Container(
+                          width: 4,
+                          decoration: BoxDecoration(
+                            color: _getStatusColor(status),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        title: Text(permit['title']),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              permit['description'] ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _getStatusColor(status)
+                                        .withOpacity(0.2),
+                                    border: Border.all(
+                                      color: _getStatusColor(status),
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    status.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: _getStatusColor(status),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+        },
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+FLUTTER ATTENDANCE SCREEN
+================================================================================
+
+File: lib/screens/attendance_screen.dart
+
+```dart
+import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
+class AttendanceScreen extends StatefulWidget {
+  const AttendanceScreen({Key? key}) : super(key: key);
+  
+  @override
+  State<AttendanceScreen> createState() => _AttendanceScreenState();
+}
+
+class _AttendanceScreenState extends State<AttendanceScreen> {
+  late Future<Map<String, dynamic>> _attendanceFuture;
+  
+  @override
+  void initState() {
+    super.initState();
+    _attendanceFuture = ApiService.getAttendance();
+  }
+  
+  void _refreshAttendance() {
+    setState(() {
+      _attendanceFuture = ApiService.getAttendance();
+    });
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Attendance'),
+        backgroundColor: Colors.blue,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshAttendance,
+          ),
+        ],
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _attendanceFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          if (!snapshot.data?['success'] ?? false) {
+            return Center(
+              child: Text('Error: ${snapshot.data?['error']}'),
+            );
+          }
+          
+          final records = snapshot.data!['data'] as List;
+          
+          return records.isEmpty
+              ? const Center(
+                  child: Text('No attendance records'),
+                )
+              : ListView.builder(
+                  itemCount: records.length,
+                  itemBuilder: (context, index) {
+                    final record = records[index];
+                    final checkInTime =
+                        DateTime.parse(record['check_in_time']);
+                    
+                    return ListTile(
+                      leading: const Icon(Icons.check_circle, color: Colors.green),
+                      title: Text('Worker #${record['worker_id']}'),
+                      subtitle: Text(
+                        'Check-in: ${checkInTime.toString().split('.')[0]}',
+                      ),
+                      trailing: record['check_out_time'] != null
+                          ? const Icon(Icons.done_all, color: Colors.blue)
+                          : const Icon(Icons.access_time, color: Colors.orange),
+                    );
+                  },
+                );
+        },
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+FLUTTER ACTIONS SCREEN
+================================================================================
+
+File: lib/screens/actions_screen.dart
+
+```dart
+import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
+class ActionsScreen extends StatefulWidget {
+  const ActionsScreen({Key? key}) : super(key: key);
+  
+  @override
+  State<ActionsScreen> createState() => _ActionsScreenState();
+}
+
+class _ActionsScreenState extends State<ActionsScreen> {
+  late Future<Map<String, dynamic>> _actionsFuture;
+  
+  @override
+  void initState() {
+    super.initState();
+    _actionsFuture = ApiService.getActions();
+  }
+  
+  void _refreshActions() {
+    setState(() {
+      _actionsFuture = ApiService.getActions();
+    });
+  }
+  
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'assigned':
+        return Colors.orange;
+      case 'in_progress':
+        return Colors.blue;
+      case 'verified':
+        return Colors.green;
+      case 'overdue':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Corrective Actions'),
+        backgroundColor: Colors.blue,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshActions,
+          ),
+        ],
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _actionsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          if (!snapshot.data?['success'] ?? false) {
+            return Center(
+              child: Text('Error: ${snapshot.data?['error']}'),
+            );
+          }
+          
+          final actions = snapshot.data!['data'] as List;
+          
+          return actions.isEmpty
+              ? const Center(
+                  child: Text('No pending actions'),
+                )
+              : ListView.builder(
+                  itemCount: actions.length,
+                  itemBuilder: (context, index) {
+                    final action = actions[index];
+                    final status = action['status'] ?? 'unknown';
+                    
+                    return Card(
+                      margin: const EdgeInsets.all(8),
+                      child: ListTile(
+                        leading: Container(
+                          width: 4,
+                          decoration: BoxDecoration(
+                            color: _getStatusColor(status),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        title: Text(action['title']),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              action['description'] ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _getStatusColor(status)
+                                        .withOpacity(0.2),
+                                    border: Border.all(
+                                      color: _getStatusColor(status),
+                                    ),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    status.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: _getStatusColor(status),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+        },
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+FLUTTER WITH DIO (ALTERNATIVE HTTP CLIENT)
+================================================================================
+
+If you prefer Dio package instead of http, here's the setup:
+
+pubspec.yaml:
+  dependencies:
+    dio: ^5.2.0
+    shared_preferences: ^2.2.0
+
+File: lib/services/dio_api_service.dart
+
+```dart
+import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class DioApiService {
+  static late Dio _dio;
+  static late SharedPreferences _prefs;
+  
+  static const String baseUrl = 'http://localhost:3001';
+  
+  static Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
+        sendTimeout: const Duration(seconds: 10),
+      ),
+    );
+    
+    // Add interceptor for token
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final token = _prefs.getString('token');
+          if (token != null) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          return handler.next(options);
+        },
+        onError: (error, handler) {
+          if (error.response?.statusCode == 401) {
+            _prefs.remove('token');
+          }
+          return handler.next(error);
+        },
+      ),
+    );
+  }
+  
+  static Future<Map<String, dynamic>> login(
+    String username,
+    String password,
+  ) async {
+    try {
+      final response = await _dio.post(
+        '/auth/login',
+        data: {
+          'username': username,
+          'password': password,
+        },
+      );
+      
+      if (response.statusCode == 200) {
+        await _prefs.setString('token', response.data['token']);
+        return {'success': true, 'data': response.data};
+      }
+      return {'success': false, 'error': 'Login failed'};
+    } on DioException catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+  
+  static Future<Map<String, dynamic>> getWorkers() async {
+    try {
+      final response = await _dio.get('/workers');
+      return {'success': true, 'data': response.data['data']};
+    } on DioException catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+}
+```
+
+================================================================================
+FLUTTER COMMON PATTERNS
+================================================================================
+
+1. Form Validation:
+
+```dart
+final formKey = GlobalKey<FormState>();
+
+Form(
+  key: formKey,
+  child: Column(
+    children: [
+      TextFormField(
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'This field is required';
+          }
+          if (value.length < 3) {
+            return 'Minimum 3 characters';
+          }
+          return null;
+        },
+      ),
+    ],
+  ),
+)
+
+// Validate
+if (formKey.currentState!.validate()) {
+  // Form is valid
+}
+```
+
+2. Loading States:
+
+```dart
+if (isLoading) {
+  return const Center(child: CircularProgressIndicator());
+}
+
+ElevatedButton(
+  onPressed: isLoading ? null : _performAction,
+  child: isLoading
+      ? const SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        )
+      : const Text('Submit'),
+)
+```
+
+3. Error Handling:
+
+```dart
+if (error != null) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(error),
+      backgroundColor: Colors.red,
+    ),
+  );
+}
+```
+
+4. ListTile with Actions:
+
+```dart
+ListTile(
+  title: Text('Item'),
+  trailing: PopupMenuButton(
+    itemBuilder: (context) => [
+      PopupMenuItem(
+        value: 'edit',
+        child: const Text('Edit'),
+      ),
+      PopupMenuItem(
+        value: 'delete',
+        child: const Text('Delete'),
+      ),
+    ],
+    onSelected: (value) {
+      if (value == 'edit') {
+        // Edit logic
+      } else if (value == 'delete') {
+        // Delete logic
+      }
+    },
+  ),
+)
+```
+
+5. DateTime Handling:
+
+```dart
+// Format DateTime
+final date = DateTime.now();
+final formatted = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+// Parse DateTime
+final parsed = DateTime.parse('2024-04-01');
+
+// Difference
+final difference = DateTime.now().difference(parsed);
+print(difference.inDays);
+```
+
+6. Future with Refresh:
+
+```dart
+late Future<List<Item>> _itemsFuture;
+
+@override
+void initState() {
+  super.initState();
+  _itemsFuture = _loadItems();
+}
+
+Future<List<Item>> _loadItems() async {
+  // Load items
+}
+
+void _refresh() {
+  setState(() {
+    _itemsFuture = _loadItems();
+  });
+}
+
+FutureBuilder<List<Item>>(
+  future: _itemsFuture,
+  builder: (context, snapshot) {
+    if (snapshot.hasData) {
+      return ListView.builder(
+        itemCount: snapshot.data!.length,
+        itemBuilder: (context, index) {
+          return ListTile(title: Text(snapshot.data![index].name));
+        },
+      );
+    }
+  },
+)
+```
+
+================================================================================
+FLUTTER TESTING ENDPOINTS
+================================================================================
+
+Test all endpoints with buttons:
+
+```dart
+class TestScreen extends StatelessWidget {
+  const TestScreen({Key? key}) : super(key: key);
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('API Tests')),
+      body: ListView(
+        children: [
+          ListTile(
+            title: const Text('Test Login'),
+            onTap: () async {
+              final result = await ApiService.login('admin', 'admin123');
+              print('Login: $result');
+            },
+          ),
+          ListTile(
+            title: const Text('Test Dashboard'),
+            onTap: () async {
+              final result = await ApiService.getDashboard();
+              print('Dashboard: $result');
+            },
+          ),
+          ListTile(
+            title: const Text('Test Workers'),
+            onTap: () async {
+              final result = await ApiService.getWorkers();
+              print('Workers: $result');
+            },
+          ),
+          ListTile(
+            title: const Text('Test Incidents'),
+            onTap: () async {
+              final result = await ApiService.getIncidents();
+              print('Incidents: $result');
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+```
+
+================================================================================
+FLUTTER DEPLOYMENT
+================================================================================
+
+Android APK Release:
+
+1. Generate Key Store:
+   keytool -genkey -v -keystore ~/key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias key
+
+2. Build Release APK:
+   flutter build apk --release
+
+3. Build App Bundle (for Play Store):
+   flutter build appbundle --release
+
+iOS Release:
+
+1. Open in Xcode:
+   open ios/Runner.xcworkspace
+
+2. Select Device or Simulator
+
+3. Build:
+   flutter build ios --release
+
+4. Archive and Submit to App Store
+
+Web Release:
+
+1. Build Web:
+   flutter build web --release
+
+2. Deploy contents of build/web/ to hosting
+
+================================================================================
+
+Models and services complete! Your Flutter app is now fully integrated.
+
+Next: Add remaining screens, test on emulator/device, build release.
+
+================================================================================
